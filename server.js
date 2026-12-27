@@ -1,0 +1,150 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import express from 'express';
+import multer from 'multer';
+import {
+  ADMIN_USER,
+  PORT,
+  PUBLIC_DIR,
+  USING_DEFAULT_ADMIN,
+  UPLOAD_DIR,
+  VIEWS_DIR
+} from './src/config.js';
+import { db } from './src/db.js';
+import { getAdmin, requireAdminPage } from './src/auth.js';
+import { HttpError } from './src/utils.js';
+import { removeUploadedFile, uploadedPath } from './src/uploads.js';
+import { publicRouter } from './src/routes/public.js';
+import { adminRouter } from './src/routes/admin.js';
+
+const app = express();
+app.disable('x-powered-by');
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader(
+    'Content-Security-Policy',
+    [
+      "default-src 'self'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+      "object-src 'none'",
+      "img-src 'self' data: blob:",
+      "font-src 'self' https://fonts.gstatic.com data:",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "script-src 'self'",
+      "connect-src 'self'"
+    ].join('; ')
+  );
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
+  }
+  next();
+});
+
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: false, limit: '200kb' }));
+
+app.use('/uploads', express.static(UPLOAD_DIR, {
+  index: false,
+  dotfiles: 'deny',
+  fallthrough: true,
+  maxAge: '7d',
+  setHeaders: (res) => {
+    res.setHeader('Cache-Control', 'public, max-age=604800');
+  }
+}));
+
+app.use(express.static(PUBLIC_DIR, {
+  index: false,
+  dotfiles: 'deny',
+  maxAge: '1h',
+  setHeaders: (res, filePath) => {
+    if (/\.(?:webp|jpe?g|png|gif|svg|ico|woff2?)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+    } else if (/\.(?:css|js)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+    }
+  }
+}));
+
+function sendHtml(res, filePath) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.sendFile(filePath);
+}
+
+app.get('/', (req, res) => {
+  sendHtml(res, path.join(PUBLIC_DIR, 'index.html'));
+});
+
+app.get('/admin/login', (req, res) => {
+  if (getAdmin(req)) return res.redirect('/admin');
+  sendHtml(res, path.join(VIEWS_DIR, 'admin-login.html'));
+});
+
+app.get('/admin', requireAdminPage, (req, res) => {
+  sendHtml(res, path.join(VIEWS_DIR, 'admin.html'));
+});
+
+app.use('/api', publicRouter);
+app.use('/api/admin', adminRouter);
+
+app.use((req, res) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'এই API এন্ডপয়েন্টটি খুঁজে পাওয়া যায়নি।' });
+  }
+  res.status(404).type('text/plain; charset=utf-8').send('৪০৪ — পৃষ্ঠাটি খুঁজে পাওয়া যায়নি।');
+});
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (req.file) removeUploadedFile(uploadedPath(req.file));
+
+  if (error instanceof multer.MulterError) {
+    const message = error.code === 'LIMIT_FILE_SIZE'
+      ? 'ছবির আকার সর্বোচ্চ ৪ মেগাবাইট হতে পারে।'
+      : error.code === 'LIMIT_FILE_COUNT'
+        ? 'একবারে শুধু একটি ছবি আপলোড করা যাবে।'
+        : 'ফাইল আপলোডে সমস্যা হয়েছে।';
+    return res.status(400).json({ error: message });
+  }
+  if (error instanceof SyntaxError && error.status === 400 && 'body' in error) {
+    return res.status(400).json({ error: 'অনুরোধের ডেটা সঠিক ফরম্যাটে নেই।' });
+  }
+  if (error instanceof HttpError) {
+    return res.status(error.status).json({ error: error.message });
+  }
+  console.error('Unhandled error:', error);
+  if (req.path.startsWith('/api/')) {
+    return res.status(500).json({ error: 'সার্ভারে একটি অপ্রত্যাশিত সমস্যা হয়েছে। আবার চেষ্টা করুন।' });
+  }
+  res.status(500).type('text/plain; charset=utf-8').send('সার্ভারে একটি সমস্যা হয়েছে।');
+});
+
+const server = app.listen(PORT, () => {
+  console.log(`রং তুলির শখের ঘর চালু হয়েছে: http://localhost:${PORT}`);
+  console.log(`অ্যাডমিন প্যানেল: http://localhost:${PORT}/admin`);
+  if (USING_DEFAULT_ADMIN) {
+    console.warn(`ডিফল্ট অ্যাডমিন লগইন ব্যবহার হচ্ছে (${ADMIN_USER} / RongTuli@2026)। নিরাপত্তার জন্য .env এ ADMIN_USER ও ADMIN_PASSWORD সেট করুন।`);
+  }
+});
+
+function shutdown() {
+  server.close(() => {
+    try { db.close(); } catch { /* noop */ }
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(0), 3000).unref();
+}
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
+
+if (!fs.existsSync(path.join(PUBLIC_DIR, 'index.html'))) {
+  console.error('public/index.html পাওয়া যায়নি!');
+}

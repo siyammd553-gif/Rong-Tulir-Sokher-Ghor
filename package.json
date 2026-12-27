@@ -1,0 +1,19 @@
+{
+  "name": "rong-tulir-shokher-ghor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "রং তুলির শখের ঘর — premium handmade & hand-painted e-commerce landing page with admin dashboard",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node src/reset-seed.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "multer": "^2.0.2"
+  }
+}

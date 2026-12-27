@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>অ্যাডমিন লগইন | রং তুলির শখের ঘর</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#35251c">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Hind+Siliguri:wght@300;400;500;600;700&family=Tiro+Bangla&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin-assets/admin.css">
+</head>
+<body class="admin-login-body">
+  <main class="admin-login-wrap">
+    <section class="admin-login-card" aria-labelledby="login-title">
+      <a href="/" class="admin-login-brand">
+        <img src="/favicon.svg" alt="" width="48" height="48">
+        <span>
+          <strong>রং তুলির শখের ঘর</strong>
+          <small>Admin Panel</small>
+        </span>
+      </a>
+      <div class="admin-login-copy">
+        <p class="admin-eyebrow">স্বাগতম</p>
+        <h1 id="login-title">অ্যাডমিন প্যানেলে প্রবেশ করুন</h1>
+        <p>অর্ডার, পণ্য, রিভিউ ও ওয়েবসাইটের সেটিংস ম্যানেজ করতে আপনার লগইন তথ্য দিন।</p>
+      </div>
+      <form id="login-form" novalidate>
+        <label class="afield">
+          <span>ইউজারনেম</span>
+          <input type="text" name="username" id="login-username" required autocomplete="username" placeholder="আপনার ইউজারনেম" autofocus>
+        </label>
+        <label class="afield">
+          <span>পাসওয়ার্ড</span>
+          <input type="password" name="password" id="login-password" required autocomplete="current-password" placeholder="আপনার পাসওয়ার্ড">
+        </label>
+        <p class="aform-error" id="login-error" role="alert" hidden></p>
+        <button type="submit" class="abtn abtn-primary abtn-full" id="login-submit">
+          লগইন করুন
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+      <a href="/" class="admin-login-back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        ওয়েবসাইটে ফিরে যান
+      </a>
+      <p class="admin-login-note">শুধু অনুমোদিত অ্যাডমিনদের জন্য। লগইন তথ্য কারো সাথে শেয়ার করবেন না।</p>
+    </section>
+  </main>
+  <script type="module" src="/admin-assets/login.js"></script>
+</body>
+</html>

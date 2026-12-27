@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>অ্যাডমিন প্যানেল | রং তুলির শখের ঘর</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#35251c">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Hind+Siliguri:wght@300;400;500;600;700&family=Tiro+Bangla&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin-assets/admin.css">
+</head>
+<body class="admin-body">
+  <a class="admin-skip" href="#admin-main">মূল কনটেন্টে যান</a>
+
+  <div class="admin-shell">
+    <aside class="admin-sidebar" id="admin-sidebar" aria-label="অ্যাডমিন নেভিগেশন">
+      <a href="/admin" class="admin-sidebar-brand">
+        <img src="/favicon.svg" alt="" width="42" height="42">
+        <span>
+          <strong>রং তুলির শখের ঘর</strong>
+          <small>Admin Panel</small>
+        </span>
+      </a>
+
+      <nav class="admin-nav" id="admin-nav" aria-label="অ্যাডমিন মেনু">
+        <button type="button" class="admin-nav-btn is-active" data-tab="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>
+          <span>ড্যাশবোর্ড</span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-tab="orders">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12l1.2 16a1.6 1.6 0 0 1-1.6 1.7H6.4A1.6 1.6 0 0 1 4.8 19.5L6 3.5Z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+          <span>অর্ডার</span>
+          <span class="admin-nav-badge" id="badge-orders" hidden></span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-tab="custom-orders">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 14 9l5.5 2-5.5 2-2 5.5L10 13 4.5 11 10 9l2-5.5Z"/><path d="M18.5 16.5 19.5 19l2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1 1-2.5Z"/></svg>
+          <span>কাস্টম অর্ডার</span>
+          <span class="admin-nav-badge" id="badge-custom" hidden></span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-tab="products">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>
+          <span>পণ্য</span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-tab="categories">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h7l2 2h8v11h-17v-13Z"/></svg>
+          <span>ক্যাটাগরি</span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-tab="banners">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.2"/><path d="m3.5 16 5-5 4 4 3-3 5 5"/><circle cx="9" cy="9.5" r="1.4"/></svg>
+          <span>ব্যানার</span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-tab="reviews">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l2.6 5.7 6.2.7-4.6 4.2 1.3 6.1L12 16.8 6.5 19.9l1.3-6.1L3.2 9.6l6.2-.7L12 3.2Z"/></svg>
+          <span>রিভিউ</span>
+          <span class="admin-nav-badge" id="badge-reviews" hidden></span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-tab="messages">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v12H8l-4 3V5Z"/><path d="M8 9.5h8M8 13h5"/></svg>
+          <span>মেসেজ</span>
+          <span class="admin-nav-badge" id="badge-messages" hidden></span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-tab="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.5-2.4 1a7 7 0 0 0-2.1-1.2L14 3h-4l-.4 2.6a7 7 0 0 0-2.1 1.2l-2.4-1-2 3.5 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.5 2.4-1a7 7 0 0 0 2.1 1.2L10 21h4l.4-2.6a7 7 0 0 0 2.1-1.2l2.4 1 2-3.5-2-1.5c.1-.4.1-.8.1-1.2Z"/></svg>
+          <span>সেটিংস</span>
+        </button>
+      </nav>
+
+      <div class="admin-sidebar-foot">
+        <a href="/" class="admin-side-link" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg>
+          ওয়েবসাইট দেখুন
+        </a>
+        <button type="button" class="admin-logout-btn" id="admin-logout-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20h4M15 8l4 4-4 4M19 12H9"/></svg>
+          লগআউট
+        </button>
+      </div>
+    </aside>
+
+    <div class="admin-app">
+      <header class="admin-topbar">
+        <button type="button" class="admin-menu-btn" id="admin-menu-btn" aria-label="মেনু খুলুন" aria-expanded="false" aria-controls="admin-sidebar">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="admin-topbar-title">
+          <p>Admin Panel</p>
+          <h1 id="admin-page-title">ড্যাশবোর্ড</h1>
+        </div>
+        <div class="admin-user">
+          <span class="admin-user-name" id="admin-user-name">Admin</span>
+          <span class="admin-avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+          </span>
+        </div>
+      </header>
+
+      <main class="admin-main" id="admin-main">
+        <section class="admin-view" id="view-dashboard" data-view="dashboard">
+          <div id="dashboard-content"><div class="admin-loading"><span class="admin-spinner"></span><p>ড্যাশবোর্ড লোড হচ্ছে…</p></div></div>
+        </section>
+        <section class="admin-view" id="view-orders" data-view="orders" hidden>
+          <div id="orders-content"><div class="admin-loading"><span class="admin-spinner"></span><p>অর্ডার লোড হচ্ছে…</p></div></div>
+        </section>
+        <section class="admin-view" id="view-custom-orders" data-view="custom-orders" hidden>
+          <div id="custom-content"><div class="admin-loading"><span class="admin-spinner"></span><p>কাস্টম অর্ডার লোড হচ্ছে…</p></div></div>
+        </section>
+        <section class="admin-view" id="view-products" data-view="products" hidden>
+          <div id="products-content"><div class="admin-loading"><span class="admin-spinner"></span><p>পণ্য লোড হচ্ছে…</p></div></div>
+        </section>
+        <section class="admin-view" id="view-categories" data-view="categories" hidden>
+          <div id="categories-content"><div class="admin-loading"><span class="admin-spinner"></span><p>ক্যাটাগরি লোড হচ্ছে…</p></div></div>
+        </section>
+        <section class="admin-view" id="view-banners" data-view="banners" hidden>
+          <div id="banners-content"><div class="admin-loading"><span class="admin-spinner"></span><p>ব্যানার লোড হচ্ছে…</p></div></div>
+        </section>
+        <section class="admin-view" id="view-reviews" data-view="reviews" hidden>
+          <div id="reviews-content"><div class="admin-loading"><span class="admin-spinner"></span><p>রিভিউ লোড হচ্ছে…</p></div></div>
+        </section>
+        <section class="admin-view" id="view-messages" data-view="messages" hidden>
+          <div id="messages-content"><div class="admin-loading"><span class="admin-spinner"></span><p>মেসেজ লোড হচ্ছে…</p></div></div>
+        </section>
+        <section class="admin-view" id="view-settings" data-view="settings" hidden>
+          <div id="settings-content"><div class="admin-loading"><span class="admin-spinner"></span><p>সেটিংস লোড হচ্ছে…</p></div></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="admin-overlay" id="admin-overlay" hidden></div>
+
+  <div class="admin-modal-backdrop" id="admin-modal" hidden>
+    <div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title" tabindex="-1">
+      <div class="admin-modal-head">
+        <h2 id="admin-modal-title"></h2>
+        <button type="button" class="admin-modal-close" id="admin-modal-close" aria-label="বন্ধ করুন">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="admin-modal-body" id="admin-modal-body"></div>
+    </div>
+  </div>
+
+  <div class="admin-toast-stack" id="admin-toast-stack" aria-live="polite"></div>
+  <script type="module" src="/admin-assets/admin.js"></script>
+</body>
+</html>
