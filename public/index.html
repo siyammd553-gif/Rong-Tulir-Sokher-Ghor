@@ -32,6 +32,7 @@
     <div class="container header-inner">
       <a href="#home" class="brand" aria-label="রং তুলির শখের ঘর — হোম">
         <span class="brand-mark" aria-hidden="true">
+          <img class="brand-logo" data-brand-logo alt="" width="46" height="46" hidden>
           <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M9 39c0-5.5 3.8-8.8 8.3-8.8 4 0 6.7 2.6 6.7 6 0 4.5-4.3 6.8-10.7 6.8H9V39Z" fill="currentColor" opacity=".22"/>
             <path d="M13 36.5c1.4-3.2 3.5-4.8 6-4.8 2.4 0 4.2 1.5 4.2 3.5 0 2.5-2.8 4-7.2 4H12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -91,16 +92,16 @@
       <div class="container hero-grid">
         <div class="hero-content reveal">
           <p class="eyebrow"><span class="eyebrow-line"></span> Handmade &bull; Hand-painted &bull; Made with love</p>
-          <h1 id="hero-title">শখের রঙে রাঙিয়ে তুলুন <span class="text-accent">আপনার প্রিয় মুহূর্ত</span></h1>
-          <p class="hero-subtitle">হাতে তৈরি ও হাতে আঁকা প্রতিটি জিনিসে থাকুক ভালোবাসা, সৃজনশীলতা আর নিজস্বতার ছোঁয়া।</p>
+          <h1 id="hero-title"><span id="hero-heading-text">শখের রঙে রাঙিয়ে তুলুন</span> <span class="text-accent" id="hero-heading-highlight">আপনার প্রিয় মুহূর্ত</span></h1>
+          <p class="hero-subtitle" id="hero-subtitle">হাতে তৈরি ও হাতে আঁকা প্রতিটি জিনিসে থাকুক ভালোবাসা, সৃজনশীলতা আর নিজস্বতার ছোঁয়া।</p>
           <div class="hero-actions">
-            <a href="#products" class="btn btn-primary">
-              আমাদের পণ্য দেখুন
+            <a href="#products" class="btn btn-primary" id="hero-cta-primary">
+              <span id="hero-cta-text">আমাদের পণ্য দেখুন</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>
-            <a href="#reviews" class="btn btn-outline">
+            <a href="#reviews" class="btn btn-outline" id="hero-cta-secondary">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.6 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.7l-5.5 3.1 1.3-6.2L3.1 9.3l6.3-.7L12 2.8Z"/></svg>
-              কাস্টমার রিভিউ
+              <span id="hero-secondary-text">কাস্টমার রিভিউ</span>
             </a>
           </div>
           <dl class="hero-stats">
@@ -117,7 +118,7 @@
             <path d="M24 68c33-26 72 12 108-8s57-28 104-10" stroke="#7f9276" stroke-width="3" stroke-linecap="round" opacity=".45"/>
           </svg>
           <figure class="hero-art-frame">
-            <img src="/images/hero-art.webp" alt="হাতে আঁকা রঙিন অ্যাবস্ট্রাক্ট আর্ট ক্যানভাস" width="520" height="620" fetchpriority="high" decoding="async">
+            <img id="hero-image" src="/images/hero-art.webp" alt="হাতে আঁকা রঙিন অ্যাবস্ট্রাক্ট আর্ট ক্যানভাস" width="520" height="620" fetchpriority="high" decoding="async">
           </figure>
           <figure class="hero-float hero-float-mugs">
             <img src="/images/hero-mugs.webp" alt="হাতে তৈরি সিরামিক মগ সেট" width="220" height="220" loading="lazy" decoding="async">
@@ -160,9 +161,9 @@
         <div class="section-head">
           <p class="eyebrow centered"><span class="eyebrow-line"></span> Why Choose Us <span class="eyebrow-line"></span></p>
           <h2 id="why-title">কেন বেছে নেবেন রং তুলির শখের ঘর?</h2>
-          <p class="section-subtitle">শখের ছোঁয়ায় তৈরি প্রতিটি পণ্যে থাকে যত্নের ছাপ আর নিজস্ব একটা গল্প।</p>
+          <p class="section-subtitle" id="why-subtitle">শখের ছোঁয়ায় তৈরি প্রতিটি পণ্যে থাকে যত্নের ছাপ আর নিজস্ব একটা গল্প।</p>
         </div>
-        <div class="why-grid">
+        <div class="why-grid" id="why-grid">
           <article class="why-card">
             <span class="why-number" aria-hidden="true">01</span>
             <span class="why-icon" aria-hidden="true">
@@ -203,7 +204,7 @@
       <div class="container custom-grid">
         <div class="custom-visual reveal">
           <div class="custom-image-wrap">
-            <img src="/images/custom-order.webp" alt="মাটি থেকে হাতে তৈরি পণ্য গড়ার শিল্পকর্ম" width="900" height="720" loading="lazy" decoding="async">
+            <img id="custom-image" src="/images/custom-order.webp" alt="মাটি থেকে হাতে তৈরি পণ্য গড়ার শিল্পকর্ম" width="900" height="720" loading="lazy" decoding="async">
           </div>
           <div class="custom-float-card">
             <span class="custom-float-mark" aria-hidden="true">✎</span>
@@ -214,15 +215,15 @@
         <div class="custom-content reveal">
           <p class="eyebrow light"><span class="eyebrow-line"></span> Made just for you</p>
           <h2 id="custom-title">আপনার কল্পনা, আমাদের তুলির ছোঁয়া!</h2>
-          <p class="custom-desc">নিজের পছন্দের ডিজাইন বা বিশেষ কারও জন্য কাস্টমাইজড কিছু তৈরি করাতে চান? আমাদের জানান।</p>
-          <ol class="custom-steps">
+          <p class="custom-desc" id="custom-desc">নিজের পছন্দের ডিজাইন বা বিশেষ কারও জন্য কাস্টমাইজড কিছু তৈরি করাতে চান? আমাদের জানান।</p>
+          <ol class="custom-steps" id="custom-steps">
             <li><span>১</span> আপনার আইডিয়া বা রেফারেন্স ছবি শেয়ার করুন</li>
             <li><span>২</span> আমরা ডিজাইন ও দাম নিয়ে আপনার সাথে কথা বলব</li>
             <li><span>৩</span> যত্নে হাতে তৈরি হয়ে পৌঁছে যাবে আপনার কাছে</li>
           </ol>
           <div class="custom-actions">
             <button type="button" class="btn btn-cream" id="custom-order-btn">
-              Custom Order করুন
+              <span id="custom-cta-text">কাস্টম অর্ডার করুন</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </button>
             <a class="btn btn-whatsapp-ghost" id="custom-whatsapp" href="#" target="_blank" rel="noopener noreferrer">
@@ -275,17 +276,19 @@
         <div class="about-content reveal">
           <p class="eyebrow"><span class="eyebrow-line"></span> Our Story</p>
           <h2 id="about-title">আমাদের গল্প</h2>
-          <p class="about-lead">রং তুলির শখের ঘর-এর শুরুটা ছিল খুব সাধারণ একটি শখ থেকে—রঙ, তুলি আর কাগজের টুকরো নিয়ে ছোট্ট একটি টেবিলে।</p>
-          <p>ধীরে ধীরে সেই শখ হয়ে ওঠে ভালোবাসার কাজ, আর সেই কাজেই জড়িয়ে যায় আপনাদের ভালোবাসা ও আস্থা। আমরা বিশ্বাস করি, হাতে তৈরি প্রতিটি জিনিসের মধ্যে থাকে একজন শিল্পীর যত্ন, সময় আর একটুখানি আত্মা।</p>
-          <p>তাই আমাদের প্রতিটি পণ্য তৈরি হয় একদম যত্ন করে, একটু একটু করে—আপনার ঘর, উপহার বা বিশেষ মুহূর্তকে আরও সুন্দর করার জন্য। আপনার কল্পনা, আমাদের তুলির ছোঁয়ায় নতুন রূপ পায়; আর সেই রূপ পেয়ে যখন আপনার মুখে হাসি ফোটে, সেটাই আমাদের সবচেয়ে বড় পাওয়া।</p>
+          <p class="about-lead" id="about-lead">রং তুলির শখের ঘর-এর শুরুটা ছিল খুব সাধারণ একটি শখ থেকে—রঙ, তুলি আর কাগজের টুকরো নিয়ে ছোট্ট একটি টেবিলে।</p>
+          <div id="about-description" class="about-description">
+            <p>ধীরে ধীরে সেই শখ হয়ে ওঠে ভালোবাসার কাজ, আর সেই কাজেই জড়িয়ে যায় আপনাদের ভালোবাসা ও আস্থা। আমরা বিশ্বাস করি, হাতে তৈরি প্রতিটি জিনিসের মধ্যে থাকে একজন শিল্পীর যত্ন, সময় আর একটুখানি আত্মা।</p>
+            <p>তাই আমাদের প্রতিটি পণ্য তৈরি হয় একদম যত্ন করে, একটু একটু করে—আপনার ঘর, উপহার বা বিশেষ মুহূর্তকে আরও সুন্দর করার জন্য। আপনার কল্পনা, আমাদের তুলির ছোঁয়ায় নতুন রূপ পায়; আর সেই রূপ পেয়ে যখন আপনার মুখে হাসি ফোটে, সেটাই আমাদের সবচেয়ে বড় পাওয়া।</p>
+          </div>
           <div class="about-signature">
             <span class="signature-mark" aria-hidden="true">
               <svg viewBox="0 0 64 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 22c8-14 14 6 22-4s10-10 18-2 12 2 16-6"/></svg>
             </span>
-            <span>শখ থেকে শুরু, ভালোবাসায় পূর্ণ<br><strong>— রং তুলির শখের ঘর পরিবার</strong></span>
+            <span><span id="about-signature-line">শখ থেকে শুরু, ভালোবাসায় পূর্ণ</span><br id="about-signature-break"><strong id="about-signature-name">— রং তুলির শখের ঘর পরিবার</strong></span>
           </div>
         </div>
-        <div class="about-gallery reveal">
+        <div class="about-gallery reveal" id="about-gallery">
           <figure class="gallery-item gallery-large">
             <img src="/images/about-studio.webp" alt="রঙ তুলি ও পেইন্টে ভরা শিল্পীর স্টুডিও" width="600" height="460" loading="lazy" decoding="async">
             <figcaption>আমাদের ছোট্ট স্টুডিও</figcaption>
@@ -311,7 +314,7 @@
         <div class="section-head">
           <p class="eyebrow centered"><span class="eyebrow-line"></span> Get in Touch <span class="eyebrow-line"></span></p>
           <h2 id="contact-title">আমাদের সাথে যোগাযোগ করুন</h2>
-          <p class="section-subtitle">কোনো প্রশ্ন, কাস্টম অর্ডার বা শুভেচ্ছা—আমরা শুনতে সবসময় পাশে আছি।</p>
+          <p class="section-subtitle" id="contact-subtitle">কোনো প্রশ্ন, কাস্টম অর্ডার বা শুভেচ্ছা—আমরা শুনতে সবসময় পাশে আছি।</p>
         </div>
         <div class="contact-grid">
           <div class="contact-info">
@@ -391,6 +394,7 @@
       <div class="footer-brand">
         <a href="#home" class="brand footer-logo" aria-label="রং তুলির শখের ঘর">
           <span class="brand-mark" aria-hidden="true">
+            <img class="brand-logo" data-brand-logo alt="" width="46" height="46" hidden>
             <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M9 39c0-5.5 3.8-8.8 8.3-8.8 4 0 6.7 2.6 6.7 6 0 4.5-4.3 6.8-10.7 6.8H9V39Z" fill="currentColor" opacity=".25"/>
               <path d="M13 36.5c1.4-3.2 3.5-4.8 6-4.8 2.4 0 4.2 1.5 4.2 3.5 0 2.5-2.8 4-7.2 4H12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -406,7 +410,7 @@
             <span class="brand-tag">Handmade with love</span>
           </span>
         </a>
-        <p>হাতে তৈরি ও হাতে আঁকা প্রতিটি জিনিসে থাকুক ভালোবাসা, সৃজনশীলতা আর নিজস্বতার ছোঁয়া। আপনার প্রতিটি বিশেষ মুহূর্তকে আরও রঙিন করতে আমরা পাশে আছি।</p>
+        <p id="footer-description">প্রতিটি হাতে তৈরি সৃষ্টিতে মিশে আছে ভালোবাসা, যত্ন আর গল্পের এক টুকরো ছোঁয়া। রং তুলির শখের ঘর আপনার অনুভূতিকে করে তুলবে আরও ব্যক্তিগত।</p>
         <div class="footer-socials">
           <a id="footer-facebook" class="social-btn" href="#" target="_blank" rel="noopener noreferrer" aria-label="Facebook পেজ">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7h2.4l.4-2.9h-2.8V9.3c0-.8.2-1.4 1.5-1.4h1.5V5.3c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.1H8v2.9h2.6v7h2.9Z"/></svg>
@@ -463,7 +467,7 @@
     </div>
     <div class="footer-bottom">
       <div class="container footer-bottom-inner">
-        <p>© 2026 রং তুলির শখের ঘর. All Rights Reserved.</p>
+        <p>© 2026 <span id="footer-copyright-brand">রং তুলির শখের ঘর</span>. All Rights Reserved.</p>
         <p>Handmade with love in Bangladesh</p>
       </div>
     </div>

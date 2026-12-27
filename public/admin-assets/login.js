@@ -3,7 +3,7 @@ import { api } from '/js/api.js';
 const form = document.getElementById('login-form');
 const errorEl = document.getElementById('login-error');
 const submitBtn = document.getElementById('login-submit');
-const usernameInput = document.getElementById('login-username');
+const emailInput = document.getElementById('login-email');
 const passwordInput = document.getElementById('login-password');
 
 if (form && submitBtn) {
@@ -19,11 +19,11 @@ if (form && submitBtn) {
     event.preventDefault();
     if (errorEl) errorEl.hidden = true;
 
-    const username = usernameInput?.value.trim() || '';
+    const email = emailInput?.value.trim() || '';
     const password = passwordInput?.value || '';
-    if (!username || !password) {
-      showError('ইউজারনেম ও পাসওয়ার্ড দুটোই দিন।');
-      (username ? passwordInput : usernameInput)?.focus();
+    if (!email || !password) {
+      showError('ইমেইল ও পাসওয়ার্ড দুটোই দিন।');
+      (email ? passwordInput : emailInput)?.focus();
       return;
     }
 
@@ -32,7 +32,7 @@ if (form && submitBtn) {
     try {
       await api('/api/admin/login', {
         method: 'POST',
-        body: { username, password }
+        body: { email, password }
       });
       window.location.replace('/admin');
     } catch (error) {

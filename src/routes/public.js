@@ -11,6 +11,7 @@ import {
 } from '../utils.js';
 import { PRODUCT_SELECT, mapBanner, mapCategory, mapProduct, mapReview } from '../mappers.js';
 import { uploadImage, uploadedPath } from '../uploads.js';
+import { recordUploadedFile } from '../media.js';
 
 export const publicRouter = express.Router();
 
@@ -52,7 +53,7 @@ publicRouter.get('/banners', (req, res) => {
 });
 
 publicRouter.get('/reviews', (req, res) => {
-  const rows = db.prepare('SELECT * FROM reviews WHERE active = 1 ORDER BY sort_order ASC, id DESC').all();
+  const rows = db.prepare('SELECT * FROM reviews WHERE active = 1 ORDER BY featured DESC, sort_order ASC, id DESC').all();
   res.json({ reviews: rows.map(mapReview) });
 });
 
@@ -88,6 +89,9 @@ publicRouter.post('/orders', rateLimit('orders', { windowMs: 10 * 60 * 1000, max
   }
   const settings = getSettings();
   const publicSettings = getPublicSettings();
+  if (rawMethod === 'cod' && !publicSettings.payments.cod) {
+    throw new HttpError(400, 'ক্যাশ অন ডেলিভারি এই মুহূর্তে বন্ধ আছে।');
+  }
 
   let paymentNumber = '';
   let paymentTrx = '';
@@ -213,6 +217,7 @@ publicRouter.post(
     const productType = requireText(body.product_type, 'পণ্যের ধরন', { min: 2, max: 100 });
     const description = requireText(body.description, 'ডিজাইনের বিবরণ', { min: 10, max: 1500 });
     const referenceImage = uploadedPath(req.file) || '';
+    if (req.file) recordUploadedFile(req.file, null);
 
     const exists = db.prepare('SELECT 1 FROM custom_orders WHERE request_code = ?');
     let requestCode = null;

@@ -1,6 +1,6 @@
 import { api } from './api.js';
 import { cart } from './store.js';
-import { escapeHtml, toBn, whatsappLink } from './utils.js';
+import { compileDescription, escapeHtml, toBn, whatsappLink } from './utils.js';
 import { setupModals } from './components/modals.js';
 import { showToast } from './components/toast.js';
 import { initBannerSlider, showBannerError } from './components/bannerSlider.js';
@@ -61,6 +61,173 @@ function setLink(id, href, { hideWhenEmpty = false } = {}) {
   }
 }
 
+const WHY_ICONS = [
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/><path d="M9 11.5c.6-1.2 1.7-1.8 3-1.8"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3Z"/><path d="m18.5 15 .8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7L16 17.5l1.7-.8.8-1.7Z"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2.5-1.1 2.5-2.5 0-.7-.3-1.3-.7-1.7-.4-.4-.7-1-.7-1.6 0-1.3 1-2.2 2.2-2.2h2.2A3.5 3.5 0 0 0 21 11.5C21 6.8 17 3 12 3Z"/><circle cx="7.8" cy="10.2" r="1" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7.3" r="1" fill="currentColor" stroke="none"/><circle cx="14.2" cy="7.7" r="1" fill="currentColor" stroke="none"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.4 7 10 4-1.6 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1.2"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8c-1.8 0-4-1-4-2.7C8 3.7 9.6 3 12 5.3 14.4 3 16 3.7 16 5.3 16 7 13.8 8 12 8Z"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>'
+];
+
+function applyHeroButton(id, textId, text, href) {
+  const el = document.getElementById(id);
+  const label = document.getElementById(textId);
+  const labelText = String(text || '').trim();
+  if (label) label.textContent = labelText;
+  if (!el) return;
+  const link = String(href || '').trim();
+  el.hidden = !link || !labelText;
+  if (link) el.setAttribute('href', link);
+  else el.removeAttribute('href');
+}
+
+function applyBrandLogo(logo) {
+  const src = String(logo || '').trim();
+  document.querySelectorAll('[data-brand-logo]').forEach((img) => {
+    if (src) {
+      img.src = src;
+      img.hidden = false;
+    } else {
+      img.removeAttribute('src');
+      img.hidden = true;
+    }
+  });
+  document.querySelectorAll('.brand-mark > svg').forEach((svg) => {
+    svg.hidden = Boolean(src);
+  });
+}
+
+function applyHomepageSettings(homepage) {
+  if (!homepage || typeof homepage !== 'object') return;
+  const hero = homepage.hero || {};
+  if (hero.heading) {
+    const heading = String(hero.heading).trim();
+    let highlight = String(hero.headingHighlight || '').trim();
+    let prefix = heading;
+    if (highlight && heading.includes(highlight)) {
+      const index = heading.lastIndexOf(highlight);
+      prefix = heading.slice(0, index).trim();
+    } else {
+      highlight = '';
+    }
+    const textEl = document.getElementById('hero-heading-text');
+    const highlightEl = document.getElementById('hero-heading-highlight');
+    if (textEl) {
+      textEl.textContent = prefix;
+      textEl.hidden = !prefix;
+    }
+    if (highlightEl) {
+      highlightEl.textContent = highlight;
+      highlightEl.hidden = !highlight;
+    }
+  }
+  if (typeof hero.subtitle === 'string') {
+    const subtitleEl = document.getElementById('hero-subtitle');
+    if (subtitleEl) subtitleEl.textContent = hero.subtitle;
+  }
+  if (hero.image) {
+    const heroImage = document.getElementById('hero-image');
+    if (heroImage) heroImage.src = hero.image;
+  }
+  applyHeroButton('hero-cta-primary', 'hero-cta-text', hero.ctaText, hero.ctaLink);
+  applyHeroButton('hero-cta-secondary', 'hero-secondary-text', hero.secondaryText, hero.secondaryLink);
+
+  const why = homepage.why || {};
+  if (why.heading) setText('why-title', why.heading);
+  if (typeof why.subtitle === 'string') {
+    const whySubtitle = document.getElementById('why-subtitle');
+    if (whySubtitle) whySubtitle.textContent = why.subtitle;
+  }
+  if (Array.isArray(why.items) && why.items.length) {
+    const grid = document.getElementById('why-grid');
+    if (grid) {
+      grid.innerHTML = why.items.map((item, index) => {
+        const number = toBn(String(index + 1).padStart(2, '0'));
+        const icon = WHY_ICONS[index % WHY_ICONS.length];
+        return `
+          <article class="why-card">
+            <span class="why-number" aria-hidden="true">${number}</span>
+            <span class="why-icon" aria-hidden="true">${icon}</span>
+            <h3>${escapeHtml(item.title)}</h3>
+            <p>${escapeHtml(item.desc)}</p>
+          </article>`;
+      }).join('');
+    }
+  }
+
+  const custom = homepage.custom || {};
+  if (custom.heading) setText('custom-title', custom.heading);
+  if (custom.description) {
+    const customDesc = document.getElementById('custom-desc');
+    if (customDesc) customDesc.textContent = custom.description;
+  }
+  if (custom.image) {
+    const customImage = document.getElementById('custom-image');
+    if (customImage) customImage.src = custom.image;
+  }
+  if (custom.ctaText) {
+    const customCta = document.getElementById('custom-cta-text');
+    if (customCta) customCta.textContent = custom.ctaText;
+  }
+  if (Array.isArray(custom.steps) && custom.steps.length) {
+    const stepsEl = document.getElementById('custom-steps');
+    if (stepsEl) {
+      stepsEl.innerHTML = custom.steps.map((step, index) => (
+        `<li><span>${toBn(index + 1)}</span> ${escapeHtml(step)}</li>`
+      )).join('');
+    }
+  }
+
+  const about = homepage.about || {};
+  if (about.heading) setText('about-title', about.heading);
+  if (about.lead) setText('about-lead', about.lead);
+  if (typeof about.description === 'string' && about.description.trim()) {
+    const aboutDesc = document.getElementById('about-description');
+    if (aboutDesc) aboutDesc.innerHTML = compileDescription(about.description);
+  }
+  const signatureLine = document.getElementById('about-signature-line');
+  const signatureName = document.getElementById('about-signature-name');
+  const signatureBreak = document.getElementById('about-signature-break');
+  const signatureWrap = signatureLine?.closest('.about-signature');
+  const lineText = String(about.signature || '').trim();
+  const nameText = String(about.signatureName || '').trim();
+  if (signatureLine) {
+    signatureLine.textContent = lineText;
+    signatureLine.hidden = !lineText;
+  }
+  if (signatureName) {
+    signatureName.textContent = nameText;
+    signatureName.hidden = !nameText;
+  }
+  if (signatureBreak) signatureBreak.hidden = !lineText || !nameText;
+  if (signatureWrap) signatureWrap.hidden = !lineText && !nameText;
+
+  if (Array.isArray(about.images)) {
+    const gallery = document.getElementById('about-gallery');
+    if (gallery) {
+      gallery.hidden = about.images.length === 0;
+      const largeFirst = about.images.length === 1 || about.images.length >= 3;
+      gallery.innerHTML = about.images.map((item, index) => {
+        const isLarge = largeFirst && index === 0;
+        const caption = String(item.caption || '');
+        return `
+          <figure class="gallery-item${isLarge ? ' gallery-large' : ''}">
+            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(caption || 'আমাদের গল্পের ছবি')}" width="${isLarge ? 600 : 400}" height="${isLarge ? 460 : 300}" loading="lazy" decoding="async">
+            ${caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ''}
+          </figure>`;
+      }).join('');
+    }
+  }
+
+  const contact = homepage.contact || {};
+  if (contact.heading) setText('contact-title', contact.heading);
+  if (typeof contact.subtitle === 'string') {
+    const contactSubtitle = document.getElementById('contact-subtitle');
+    if (contactSubtitle) contactSubtitle.textContent = contact.subtitle;
+  }
+}
+
 function applySiteSettings(settings) {
   if (!settings) return;
 
@@ -71,6 +238,17 @@ function applySiteSettings(settings) {
   if (settings.brandTagline) {
     document.querySelectorAll('.brand-tag').forEach((el) => { el.textContent = settings.brandTagline; });
   }
+  const copyrightBrand = document.getElementById('footer-copyright-brand');
+  if (copyrightBrand && settings.brandName) copyrightBrand.textContent = settings.brandName;
+  applyBrandLogo(settings.logo);
+  if (typeof settings.footerDescription === 'string') {
+    const footerDescription = document.getElementById('footer-description');
+    if (footerDescription) {
+      footerDescription.textContent = settings.footerDescription;
+      footerDescription.hidden = !settings.footerDescription.trim();
+    }
+  }
+  applyHomepageSettings(settings.homepage);
 
   const phone = String(settings.phone || '').trim();
   const phoneHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : '';

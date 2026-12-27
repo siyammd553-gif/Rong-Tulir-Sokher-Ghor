@@ -7,20 +7,28 @@ import {
 } from '/admin-assets/admin-core.js';
 import { initDashboard } from '/admin-assets/admin-dashboard.js';
 import { initOrders, initCustomOrders } from '/admin-assets/admin-orders.js';
+import { initCustomers } from '/admin-assets/admin-customers.js';
 import { initProducts, initCategories, initBanners } from '/admin-assets/admin-catalog.js';
 import { initReviews, initMessages } from '/admin-assets/admin-content.js';
-import { initSettings } from '/admin-assets/admin-settings.js';
+import { initHomepageSettings, initContactSettings, initBusinessSettings } from '/admin-assets/admin-settings.js';
+import { initMedia } from '/admin-assets/admin-media.js';
+import { initActivityLogs } from '/admin-assets/admin-logs.js';
 
 const TABS = {
   dashboard: { title: 'ড্যাশবোর্ড', viewId: 'view-dashboard', contentId: 'dashboard-content', init: initDashboard },
-  orders: { title: 'অর্ডার', viewId: 'view-orders', contentId: 'orders-content', init: initOrders },
-  'custom-orders': { title: 'কাস্টম অর্ডার', viewId: 'view-custom-orders', contentId: 'custom-content', init: initCustomOrders },
   products: { title: 'পণ্য', viewId: 'view-products', contentId: 'products-content', init: initProducts },
   categories: { title: 'ক্যাটাগরি', viewId: 'view-categories', contentId: 'categories-content', init: initCategories },
+  orders: { title: 'অর্ডার', viewId: 'view-orders', contentId: 'orders-content', init: initOrders },
+  customers: { title: 'কাস্টমার', viewId: 'view-customers', contentId: 'customers-content', init: initCustomers },
+  'custom-orders': { title: 'কাস্টম অর্ডার', viewId: 'view-custom-orders', contentId: 'custom-content', init: initCustomOrders },
   banners: { title: 'ব্যানার', viewId: 'view-banners', contentId: 'banners-content', init: initBanners },
-  reviews: { title: 'রিভিউ', viewId: 'view-reviews', contentId: 'reviews-content', init: initReviews },
-  messages: { title: 'মেসেজ', viewId: 'view-messages', contentId: 'messages-content', init: initMessages },
-  settings: { title: 'সেটিংস', viewId: 'view-settings', contentId: 'settings-content', init: initSettings }
+  reviews: { title: 'কাস্টমার রিভিউ', viewId: 'view-reviews', contentId: 'reviews-content', init: initReviews },
+  homepage: { title: 'হোমপেজ কনটেন্ট', viewId: 'view-homepage', contentId: 'homepage-content', init: initHomepageSettings },
+  media: { title: 'মিডিয়া লাইব্রেরি', viewId: 'view-media', contentId: 'media-content', init: initMedia },
+  contact: { title: 'যোগাযোগ ও সোশ্যাল মিডিয়া', viewId: 'view-contact', contentId: 'contact-content', init: initContactSettings },
+  business: { title: 'বিজনেস সেটিংস', viewId: 'view-business', contentId: 'business-content', init: initBusinessSettings },
+  logs: { title: 'অ্যাক্টিভিটি লগ', viewId: 'view-logs', contentId: 'logs-content', init: initActivityLogs },
+  messages: { title: 'যোগাযোগ বার্তা', viewId: 'view-messages', contentId: 'messages-content', init: initMessages }
 };
 
 const sidebar = document.getElementById('admin-sidebar');
@@ -29,7 +37,7 @@ const menuBtn = document.getElementById('admin-menu-btn');
 const pageTitle = document.getElementById('admin-page-title');
 const userName = document.getElementById('admin-user-name');
 const logoutBtn = document.getElementById('admin-logout-btn');
-const navButtons = Array.from(document.querySelectorAll('.admin-nav-btn'));
+const navButtons = Array.from(document.querySelectorAll('.admin-nav-btn[data-tab]'));
 const views = Array.from(document.querySelectorAll('.admin-view'));
 
 let currentTab = 'dashboard';
@@ -91,15 +99,14 @@ function activateTab(tab, { updateHash = true } = {}) {
 
   const root = document.getElementById(config.contentId);
   if (!root) return;
+  root.innerHTML = '<div class="admin-loading"><span class="admin-spinner"></span><p>লোড হচ্ছে…</p></div>';
   Promise.resolve(config.init(root)).catch(() => {
     root.innerHTML = '<div class="admin-error"><h3>কিছু একটা সমস্যা হয়েছে</h3><p>পেজটি লোড করা যায়নি। আবার চেষ্টা করুন।</p></div>';
   });
 }
 
 for (const button of navButtons) {
-  button.addEventListener('click', () => {
-    activateTab(button.dataset.tab);
-  });
+  button.addEventListener('click', () => activateTab(button.dataset.tab));
 }
 
 document.addEventListener('click', (event) => {
@@ -142,6 +149,7 @@ logoutBtn?.addEventListener('click', async () => {
 });
 
 document.addEventListener('admin:data-changed', (event) => {
+  refreshNavBadges();
   if (event.detail?.source === 'orders' && currentTab === 'dashboard') {
     activateTab('dashboard', { updateHash: false });
   }
@@ -150,7 +158,7 @@ document.addEventListener('admin:data-changed', (event) => {
 async function initSession() {
   try {
     const { user } = await adminApi('/api/admin/session');
-    if (userName) userName.textContent = user?.username || 'Admin';
+    if (userName) userName.textContent = user?.name || user?.email || 'Admin';
   } catch (error) {
     toast(error?.message || 'সেশন যাচাই করা যায়নি। আবার চেষ্টা করুন।', 'error');
   }

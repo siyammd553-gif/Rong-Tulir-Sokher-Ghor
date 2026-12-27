@@ -3,10 +3,10 @@ import path from 'node:path';
 import express from 'express';
 import multer from 'multer';
 import {
-  ADMIN_USER,
+  ADMIN_EMAIL,
   PORT,
   PUBLIC_DIR,
-  USING_DEFAULT_ADMIN,
+  USING_DEFAULT_ADMIN_PASSWORD,
   UPLOAD_DIR,
   VIEWS_DIR
 } from './src/config.js';
@@ -14,6 +14,7 @@ import { db } from './src/db.js';
 import { getAdmin, requireAdminPage } from './src/auth.js';
 import { HttpError } from './src/utils.js';
 import { removeUploadedFile, uploadedPath } from './src/uploads.js';
+import { syncMediaLibrary } from './src/media.js';
 import { publicRouter } from './src/routes/public.js';
 import { adminRouter } from './src/routes/admin.js';
 
@@ -104,12 +105,16 @@ app.use((req, res) => {
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
   if (req.file) removeUploadedFile(uploadedPath(req.file));
+  if (req.files) {
+    const files = Array.isArray(req.files) ? req.files : Object.values(req.files).flat();
+    for (const file of files) removeUploadedFile(uploadedPath(file));
+  }
 
   if (error instanceof multer.MulterError) {
     const message = error.code === 'LIMIT_FILE_SIZE'
       ? 'ছবির আকার সর্বোচ্চ ৪ মেগাবাইট হতে পারে।'
       : error.code === 'LIMIT_FILE_COUNT'
-        ? 'একবারে শুধু একটি ছবি আপলোড করা যাবে।'
+        ? 'একবারে সর্বোচ্চ ৮টি ছবি আপলোড করা যাবে।'
         : 'ফাইল আপলোডে সমস্যা হয়েছে।';
     return res.status(400).json({ error: message });
   }
@@ -126,11 +131,13 @@ app.use((error, req, res, next) => {
   res.status(500).type('text/plain; charset=utf-8').send('সার্ভারে একটি সমস্যা হয়েছে।');
 });
 
+syncMediaLibrary();
+
 const server = app.listen(PORT, () => {
   console.log(`রং তুলির শখের ঘর চালু হয়েছে: http://localhost:${PORT}`);
   console.log(`অ্যাডমিন প্যানেল: http://localhost:${PORT}/admin`);
-  if (USING_DEFAULT_ADMIN) {
-    console.warn(`ডিফল্ট অ্যাডমিন লগইন ব্যবহার হচ্ছে (${ADMIN_USER} / RongTuli@2026)। নিরাপত্তার জন্য .env এ ADMIN_USER ও ADMIN_PASSWORD সেট করুন।`);
+  if (USING_DEFAULT_ADMIN_PASSWORD) {
+    console.warn(`ডিফল্ট অ্যাডমিন লগইন ব্যবহার হচ্ছে (${ADMIN_EMAIL} / RongTuli@2026)। নিরাপত্তার জন্য .env এ ADMIN_EMAIL ও ADMIN_PASSWORD সেট করুন।`);
   }
 });
 

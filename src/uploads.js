@@ -4,6 +4,7 @@ import path from 'node:path';
 import multer from 'multer';
 import { UPLOAD_DIR } from './config.js';
 import { HttpError } from './utils.js';
+import { deleteFileIfUnused } from './media.js';
 
 const MIME_TO_EXT = {
   'image/jpeg': '.jpg',
@@ -24,7 +25,7 @@ const storage = multer.diskStorage({
 
 export const uploadImage = multer({
   storage,
-  limits: { fileSize: MAX_IMAGE_BYTES, files: 1, fields: 40 },
+  limits: { fileSize: MAX_IMAGE_BYTES, files: 8, fields: 60 },
   fileFilter: (req, file, cb) => {
     if (!MIME_TO_EXT[file.mimetype]) {
       return cb(new HttpError(400, 'শুধু JPG, PNG, WEBP বা GIF ছবি আপলোড করা যাবে।'));
@@ -40,12 +41,5 @@ export function uploadedPath(file) {
 
 export function removeUploadedFile(imagePath) {
   if (typeof imagePath !== 'string' || !imagePath.startsWith('/uploads/')) return;
-  const filename = path.basename(imagePath);
-  const fullPath = path.join(UPLOAD_DIR, filename);
-  if (!fullPath.startsWith(UPLOAD_DIR)) return;
-  try {
-    if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
-  } catch {
-    console.warn('Could not remove uploaded file:', filename);
-  }
+  deleteFileIfUnused(imagePath);
 }

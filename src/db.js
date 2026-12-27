@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
-import { DB_PATH } from './config.js';
+import { DB_PATH, ADMIN_EMAIL, ADMIN_NAME, ADMIN_PASSWORD } from './config.js';
+import { hashPassword } from './password.js';
 
 export const db = new DatabaseSync(DB_PATH);
 
@@ -116,9 +117,54 @@ db.exec(`
     value TEXT NOT NULL DEFAULT ''
   );
 
+  CREATE TABLE IF NOT EXISTS admin_users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'admin',
+    active INTEGER NOT NULL DEFAULT 1,
+    last_login_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS admin_activity_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    admin_id INTEGER,
+    admin_name TEXT NOT NULL DEFAULT '',
+    action TEXT NOT NULL,
+    entity_type TEXT NOT NULL DEFAULT '',
+    entity_id TEXT NOT NULL DEFAULT '',
+    details TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS media_library (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    path TEXT NOT NULL UNIQUE,
+    original_name TEXT NOT NULL DEFAULT '',
+    mime TEXT NOT NULL DEFAULT '',
+    size INTEGER NOT NULL DEFAULT 0,
+    width INTEGER NOT NULL DEFAULT 0,
+    height INTEGER NOT NULL DEFAULT 0,
+    source TEXT NOT NULL DEFAULT 'upload',
+    uploaded_by INTEGER,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS product_images (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    image TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0
+  );
+
   CREATE TABLE IF NOT EXISTS sessions (
     token_hash TEXT PRIMARY KEY,
-    username TEXT NOT NULL,
+    username TEXT NOT NULL DEFAULT '',
+    admin_id INTEGER,
+    email TEXT NOT NULL DEFAULT '',
+    role TEXT NOT NULL DEFAULT 'admin',
     expires_at INTEGER NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
@@ -126,11 +172,30 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_id);
   CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
   CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
+  CREATE INDEX IF NOT EXISTS idx_product_images_product ON product_images(product_id);
+  CREATE INDEX IF NOT EXISTS idx_activity_created ON admin_activity_logs(created_at);
 `);
+
+function hasColumn(table, column) {
+  return db.prepare(`PRAGMA table_info(${table})`).all().some((row) => row.name === column);
+}
+
+function ensureColumn(table, column, definition) {
+  if (!hasColumn(table, column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
+ensureColumn('sessions', 'admin_id', 'INTEGER');
+ensureColumn('sessions', 'email', "TEXT NOT NULL DEFAULT ''");
+ensureColumn('sessions', 'role', "TEXT NOT NULL DEFAULT 'admin'");
+ensureColumn('orders', 'internal_note', "TEXT NOT NULL DEFAULT ''");
+ensureColumn('reviews', 'featured', 'INTEGER NOT NULL DEFAULT 0');
+
 
 export const DEFAULT_SETTINGS = {
   brand_name: 'রং তুলির শখের ঘর',
   brand_tagline: 'Handmade with love',
+  logo_image: '',
+  currency: 'BDT',
   phone: '+880 1712-345678',
   whatsapp: '8801712345678',
   email: 'hello@rongtulirshokherghor.com',
@@ -139,10 +204,49 @@ export const DEFAULT_SETTINGS = {
   instagram: 'https://instagram.com/rongtulirshokherghor',
   delivery_fee: '60',
   free_delivery_threshold: '1500',
+  cod_enabled: '1',
   bkash_enabled: '0',
   bkash_number: '',
   nagad_enabled: '0',
-  nagad_number: ''
+  nagad_number: '',
+  notify_on_order: '1',
+  notify_email: '',
+  notify_whatsapp: '',
+  footer_description: 'প্রতিটি হাতে তৈরি সৃষ্টিতে মিশে আছে ভালোবাসা, যত্ন আর গল্পের এক টুকরো ছোঁয়া। রং তুলির শখের ঘর আপনার অনুভূতিকে করে তুলবে আরও ব্যক্তিগত।',
+  hero_heading: 'শখের রঙে রাঙিয়ে তুলুন আপনার প্রিয় মুহূর্ত',
+  hero_heading_highlight: 'আপনার প্রিয় মুহূর্ত',
+  hero_subtitle: 'হাতে আঁকা ক্যানভাস, হাতে তৈরি মগ, সুগন্ধি মোমবাতি আর কাস্টমাইজড গিফট — প্রতিটি সৃষ্টিতে মিশে আছে যত্ন আর ভালোবাসার এক টুকরো গল্প।',
+  hero_image: '/images/hero-art.webp',
+  hero_cta_text: 'আমাদের পণ্য দেখুন',
+  hero_cta_link: '#products',
+  hero_secondary_text: 'কাস্টমার রিভিউ',
+  hero_secondary_link: '#reviews',
+  why_heading: 'কেন বেছে নেবেন রং তুলির শখের ঘর?',
+  why_subtitle: 'প্রতিটি পণ্যের পেছনে থাকে একজন শিল্পীর যত্ন, গল্প আর ভালোবাসা।',
+  why_items: JSON.stringify([
+    { title: 'সম্পূর্ণ হাতে তৈরি', desc: 'প্রতিটি পণ্য হাতে গড়া ও হাতে আঁকা, তাই আপনার পণ্যটি হবে একদম ইউনিক।' },
+    { title: 'প্রিমিয়াম উপকরণ', desc: 'নিরাপদ, পরিবেশবান্ধব ও দীর্ঘস্থায়ী উপকরণে তৈরি প্রতিটি সৃষ্টি।' },
+    { title: 'কাস্টমাইজড গিফট', desc: 'আপনার পছন্দ, গল্প ও অনুভূতি অনুযায়ী পণ্য সাজিয়ে নিন একদম নিজের মতো।' },
+    { title: 'সারাদেশে ডেলিভারি', desc: 'যত্নশীল প্যাকেজিংয়ে সারাদেশে নিরাপদ ও দ্রুত হোম ডেলিভারি।' }
+  ]),
+  custom_heading: 'আপনার কল্পনা, আমাদের তুলির ছোঁয়া!',
+  custom_description: 'কোনো বিশেষ উপহার, ডেকোর বা নিজের পছন্দের ডিজাইন দরকার? আপনার আইডিয়া, রেফারেন্স ছবি বা গল্প আমাদের জানান — আমরা হাতে তৈরি করে দেব আপনার কল্পনার একদম কাছাকাছি।',
+  custom_image: '/images/custom-order.webp',
+  custom_cta_text: 'কাস্টম অর্ডার করুন',
+  custom_steps: JSON.stringify(['আপনার আইডিয়া বা রেফারেন্স ছবি শেয়ার করুন', 'আমাদের টিম ডিজাইন ও দাম কনফার্ম করবে', 'হাতে তৈরি হয়ে ভালোবাসা নিয়ে পৌঁছে যাবে আপনার কাছে']),
+  about_heading: 'আমাদের গল্প',
+  about_lead: 'শখ থেকে শুরু, ভালোবাসায় পূর্ণ — রং তুলির শখের ঘর।',
+  about_description: 'রং তুলির শখের ঘর শুরু হয়েছিল একটি ছোট্ট শখ থেকে — রঙ, তুলি আর কাগজ নিয়ে। ধীরে ধীরে সেই শখ হয়ে ওঠে মানুষের অনুভূতি প্রকাশের এক সুন্দর মাধ্যম।\n\nআমরা বিশ্বাস করি, হাতে তৈরি প্রতিটি জিনিসের মধ্যে থাকে এক টুকরো আত্মা। তাই প্রতিটি পণ্য আমরা তৈরি করি যত্ন নিয়ে, ভালোবাসা দিয়ে আর একেবারে আপনার জন্য ব্যক্তিগত করে।',
+  about_images: JSON.stringify([
+    { image: '/images/about-studio.webp', caption: 'আমাদের ছোট্ট স্টুডিও' },
+    { image: '/images/about-brushes.webp', caption: 'রঙ আর তুলির همراهি' },
+    { image: '/images/about-packing.webp', caption: 'যত্নে প্যাকেজিং' },
+    { image: '/images/about-gift.webp', caption: 'ভালোবাসা ভরা গিফট' }
+  ]),
+  about_signature: 'শখ থেকে শুরু, ভালোবাসায় পূর্ণ',
+  about_signature_name: '— রং তুলির শখের ঘর পরিবার',
+  contact_heading: 'আমাদের সাথে যোগাযোগ করুন',
+  contact_subtitle: 'কোনো প্রশ্ন, কাস্টম অর্ডার বা পরামর্শ থাকলে নির্দ্বিধায় আমাদের জানান।'
 };
 
 export function seedDatabase() {
@@ -151,20 +255,31 @@ export function seedDatabase() {
     insertSetting.run(key, value);
   }
 
-  const productCount = db.prepare('SELECT COUNT(*) AS count FROM products').get().count;
-  if (Number(productCount) > 0) return;
+  const adminCount = db.prepare('SELECT COUNT(*) AS count FROM admin_users').get().count;
+  if (Number(adminCount) === 0) {
+    db.prepare('INSERT INTO admin_users (name, email, password_hash, role, active) VALUES (?, ?, ?, ?, 1)')
+      .run(ADMIN_NAME, ADMIN_EMAIL, hashPassword(ADMIN_PASSWORD), 'admin');
+  }
+  db.prepare('DELETE FROM sessions WHERE admin_id IS NULL').run();
+  db.prepare("UPDATE custom_orders SET status = 'rejected' WHERE status = 'cancelled'").run();
 
-  const insertCategory = db.prepare('INSERT INTO categories (name, name_en, slug, sort_order, active) VALUES (?, ?, ?, ?, 1)');
+  const insertCategory = db.prepare('INSERT OR IGNORE INTO categories (name, name_en, slug, sort_order, active) VALUES (?, ?, ?, ?, 1)');
   const categories = [
     ['হাতে আঁকা', 'Hand-painted', 'hand-painted', 1],
     ['হাতে তৈরি', 'Handmade', 'handmade', 2],
     ['কাস্টমাইজড গিফট', 'Customized Gifts', 'customized-gifts', 3],
-    ['হোম ডেকোর', 'Home Decor', 'home-decor', 4]
+    ['হোম ডেকোর', 'Home Decor', 'home-decor', 4],
+    ['আর্টিস্টিক অ্যাক্সেসরিজ', 'Artistic Accessories', 'artistic-accessories', 5]
   ];
+  for (const category of categories) insertCategory.run(...category);
   const categoryIds = {};
-  for (const category of categories) {
-    const result = insertCategory.run(...category);
-    categoryIds[category[2]] = Number(result.lastInsertRowid);
+  for (const row of db.prepare('SELECT id, slug FROM categories').all()) categoryIds[row.slug] = row.id;
+
+  const productCount = db.prepare('SELECT COUNT(*) AS count FROM products').get().count;
+  if (Number(productCount) > 0) {
+    seedProductImages();
+    seedFeaturedReviews();
+    return;
   }
 
   const insertProduct = db.prepare(`
@@ -186,7 +301,7 @@ export function seedDatabase() {
       1250, 1550, '/images/product-mugs.webp', 8, 1, 2
     ],
     [
-      'চাঁদের আলো পেন্ডেন্ট নেকলেস', 'hand-painted',
+      'চাঁদের আলো পেন্ডেন্ট নেকলেস', 'artistic-accessories',
       'হাতে পেইন্ট করা চাঁদের পেন্ডেন্ট — রোজকার লুকেই এক টুকরো আর্ট।',
       'চাঁদের আকৃতির পেন্ডেন্টে হাতে আঁকা হয়েছে নীলচে ও সোনালি টাচ। হালকা চেইন ও আরামদায়ক ফিনিশিং এতে করে তোলে প্রতিদিনের পারফেক্ট অ্যাক্সেসরি।\n\nউপকরণ: অ্যালার্জি-মুক্ত গোল্ড-টোন অ্যালয়, রেজিন পেইন্ট ও স্টেইনলেস স্টিল চেইন।\n\nসাথে থাকছে সুন্দর গিফট পাউচ।',
       950, 1200, '/images/product-necklace.webp', 12, 1, 3
@@ -271,6 +386,26 @@ export function seedDatabase() {
     ['ফারহানা রহমান', 5, 'ল্যাভেন্ডার মোমবাতির সুবাসটা এতটাই মিষ্টি আর রিল্যাক্সিং! রাতে জ্বালালে পুরো ঘর সুন্দর গন্ধে ভরে যায়।', 'হাতে ঢালা সুগন্ধি মোমবাতি', 5]
   ];
   for (const review of reviews) insertReview.run(...review);
+  seedProductImages();
+  seedFeaturedReviews();
+}
+
+function seedProductImages() {
+  const products = db.prepare('SELECT id, image FROM products').all();
+  const hasImages = db.prepare('SELECT COUNT(*) AS count FROM product_images WHERE product_id = ?');
+  const insertImage = db.prepare('INSERT INTO product_images (product_id, image, sort_order) VALUES (?, ?, 0)');
+  for (const product of products) {
+    if (product.image && Number(hasImages.get(product.id).count) === 0) {
+      insertImage.run(product.id, product.image);
+    }
+  }
+}
+
+function seedFeaturedReviews() {
+  const featured = db.prepare('SELECT COUNT(*) AS count FROM reviews WHERE featured = 1').get().count;
+  if (Number(featured) === 0) {
+    db.prepare('UPDATE reviews SET featured = 1 WHERE id IN (SELECT id FROM reviews ORDER BY sort_order ASC, id ASC LIMIT 2)').run();
+  }
 }
 
 seedDatabase();
@@ -282,25 +417,73 @@ export function getSettings() {
   return map;
 }
 
+function parseSettingJson(value, fallback) {
+  try {
+    const parsed = JSON.parse(value);
+    return parsed ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export function getPublicSettings() {
   const s = getSettings();
   const bkashReady = s.bkash_enabled === '1' && s.bkash_number.trim().length > 0;
   const nagadReady = s.nagad_enabled === '1' && s.nagad_number.trim().length > 0;
+  const codEnabled = s.cod_enabled !== '0';
   return {
     brandName: s.brand_name,
     brandTagline: s.brand_tagline,
+    logo: s.logo_image || '',
     phone: s.phone,
     whatsapp: s.whatsapp.replace(/\D/g, ''),
     email: s.email,
     address: s.address,
     facebook: s.facebook,
     instagram: s.instagram,
+    footerDescription: s.footer_description,
     deliveryFee: Number(s.delivery_fee) || 0,
     freeDeliveryThreshold: Number(s.free_delivery_threshold) || 0,
     payments: {
-      cod: true,
+      cod: codEnabled,
       bkash: bkashReady ? { enabled: true, number: s.bkash_number } : { enabled: false, number: '' },
       nagad: nagadReady ? { enabled: true, number: s.nagad_number } : { enabled: false, number: '' }
+    },
+    homepage: {
+      hero: {
+        heading: s.hero_heading,
+        headingHighlight: s.hero_heading_highlight,
+        subtitle: s.hero_subtitle,
+        image: s.hero_image,
+        ctaText: s.hero_cta_text,
+        ctaLink: s.hero_cta_link,
+        secondaryText: s.hero_secondary_text,
+        secondaryLink: s.hero_secondary_link
+      },
+      why: {
+        heading: s.why_heading,
+        subtitle: s.why_subtitle,
+        items: parseSettingJson(s.why_items, [])
+      },
+      custom: {
+        heading: s.custom_heading,
+        description: s.custom_description,
+        image: s.custom_image,
+        ctaText: s.custom_cta_text,
+        steps: parseSettingJson(s.custom_steps, [])
+      },
+      about: {
+        heading: s.about_heading,
+        lead: s.about_lead,
+        description: s.about_description,
+        images: parseSettingJson(s.about_images, []),
+        signature: s.about_signature,
+        signatureName: s.about_signature_name
+      },
+      contact: {
+        heading: s.contact_heading,
+        subtitle: s.contact_subtitle
+      }
     }
   };
 }

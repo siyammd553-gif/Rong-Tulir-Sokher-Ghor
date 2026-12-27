@@ -34,6 +34,7 @@ export function mapProduct(row) {
     originalPrice,
     discountPercent,
     image: row.image,
+    images: Array.isArray(row.images) ? row.images : (row.image ? [row.image] : []),
     stock,
     inStock: stock > 0,
     availability: stock > 0 ? 'in_stock' : 'out_of_stock',
@@ -76,6 +77,7 @@ export function mapReview(row) {
     productName: row.product_name,
     sortOrder: Number(row.sort_order),
     active: Boolean(row.active),
+    featured: Boolean(row.featured),
     createdAt: row.created_at
   };
 }
@@ -108,6 +110,7 @@ export function mapOrder(row, items = []) {
     paymentTrx: row.payment_trx,
     paymentStatus: row.payment_status,
     status: row.status,
+    internalNote: row.internal_note || '',
     items: items.map(mapOrderItem),
     createdAt: row.created_at,
     updatedAt: row.updated_at

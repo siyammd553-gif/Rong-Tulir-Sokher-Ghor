@@ -78,15 +78,21 @@ export function openCheckoutModal({ site, productsById, onOrderSuccess }) {
   const customer = loadCustomer();
 
   const payments = site.payments || {};
-  const methods = [
-    { value: 'cod', label: 'ক্যাশ অন ডেলিভারি (COD)', desc: 'পণ্য হাতে পেয়ে টাকা পরিশোধ করুন।' }
-  ];
-  if (payments.bkash?.enabled) {
+  const methods = [];
+  if (payments.cod !== false) {
+    methods.push({ value: 'cod', label: 'ক্যাশ অন ডেলিভারি (COD)', desc: 'পণ্য হাতে পেয়ে টাকা পরিশোধ করুন।' });
+  }
+  if (payments.bkash?.enabled && payments.bkash.number) {
     methods.push({ value: 'bkash', label: 'বিকাশ (bKash)', desc: 'সেন্ড মানি করে TrxID দিন।' });
   }
-  if (payments.nagad?.enabled) {
+  if (payments.nagad?.enabled && payments.nagad.number) {
     methods.push({ value: 'nagad', label: 'নগদ (Nagad)', desc: 'সেন্ড মানি করে TrxID দিন।' });
   }
+  if (!methods.length) {
+    showToast('বর্তমানে কোনো পেমেন্ট পদ্ধতি চালু নেই। অনুগ্রহ করে পরে আবার চেষ্টা করুন বা আমাদের সাথে যোগাযোগ করুন।', 'error');
+    return false;
+  }
+  const defaultMethod = methods[0].value;
 
   body.innerHTML = `
     <form id="checkout-form">
@@ -157,7 +163,7 @@ export function openCheckoutModal({ site, productsById, onOrderSuccess }) {
   const submitDefault = submitBtn.innerHTML;
 
   function syncManual() {
-    const selected = form.querySelector('input[name="payment_method"]:checked')?.value || 'cod';
+    const selected = form.querySelector('input[name="payment_method"]:checked')?.value || defaultMethod;
     if (selected === 'bkash' || selected === 'nagad') {
       manual.hidden = false;
       manual.innerHTML = manualMarkup(selected, payments[selected], total);
@@ -186,7 +192,7 @@ export function openCheckoutModal({ site, productsById, onOrderSuccess }) {
     }
 
     const data = new FormData(form);
-    const method = String(data.get('payment_method') || 'cod');
+    const method = String(data.get('payment_method') || defaultMethod);
     const payload = {
       name: String(data.get('name') || '').trim(),
       phone: String(data.get('phone') || '').trim(),

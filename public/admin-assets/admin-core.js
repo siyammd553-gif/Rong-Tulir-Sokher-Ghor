@@ -36,7 +36,20 @@ const ICONS = {
   folder: '<path d="M3.5 5.5h7l2 2h8v11h-17v-13Z"/>',
   users: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.8M17 14.2a5 5 0 0 1 3.5 4.8"/>',
   alert: '<path d="M12 4 3 19h18L12 4Z"/><path d="M12 10v4M12 16.5h.01"/>',
-  inbox: '<path d="M4 13h4l1.5 3h5L16 13h4M5 5h14l1 8v6H4v-6l1-8Z"/>'
+  inbox: '<path d="M4 13h4l1.5 3h5L16 13h4M5 5h14l1 8v6H4v-6l1-8Z"/>',
+  grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
+  arrowUp: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  arrowDown: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  chevronLeft: '<path d="m15 18-6-6 6-6"/>',
+  chevronRight: '<path d="m9 6 6 6-6 6"/>',
+  upload: '<path d="M12 16V4M8 8l4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+  copy: '<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  whatsapp: '<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4.5 19.5l1.4-4.3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 8.8c0 3 2.2 5.2 5.2 5.2l.8-1.6-1.8-.8-.7.7c-1-.4-1.8-1.2-2.2-2.2l.7-.7-.8-1.8L9 8.8Z"/>',
+  home: '<path d="M3.5 11 12 4l8.5 7M5.5 10v10h13V10M9.5 20v-6h5v6"/>',
+  megaphone: '<path d="M4 10v4l3 .5L19 19V5L7 9.5 4 10ZM7 14.5V19h3v-3.7"/>',
+  starFilled: '<path d="M12 3.2l2.6 5.7 6.2.7-4.6 4.2 1.3 6.1L12 16.8 6.5 19.9l1.3-6.1L3.2 9.6l6.2-.7L12 3.2Z" fill="currentColor"/>',
+  grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
+  logout: '<path d="M10 4H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20h4M15 8l4 4-4 4M19 12H9"/>'
 };
 
 export function icon(name, className = '') {
@@ -198,7 +211,7 @@ export function closeModal() {
 }
 
 export function isModalOpen() {
-  return Boolean(modalBackdrop && !modalBackdrop.hidden);
+  return Boolean((modalBackdrop && !modalBackdrop.hidden) || (mediaPickerBackdrop && !mediaPickerBackdrop.hidden));
 }
 
 export function confirmAction({ title, message, confirmText = 'মুছে ফেলুন', cancelText = 'বাতিল', danger = true, onConfirm }) {
@@ -242,6 +255,7 @@ modalBackdrop?.addEventListener('click', (event) => {
 
 document.addEventListener('keydown', (event) => {
   if (!modalBackdrop || modalBackdrop.hidden) return;
+  if (mediaPickerBackdrop && !mediaPickerBackdrop.hidden) return;
   if (event.key === 'Escape') {
     event.preventDefault();
     closeModal();
@@ -290,7 +304,8 @@ export function toast(message, type = 'success') {
 export const ORDER_STATUS = {
   pending: { label: 'অপেক্ষমাণ', tone: 'warning' },
   confirmed: { label: 'নিশ্চিত', tone: 'info' },
-  processing: { label: 'প্রস্তুত হচ্ছে', tone: 'info' },
+  processing: { label: 'প্রসেসিং', tone: 'info' },
+  ready_for_delivery: { label: 'ডেলিভারির জন্য প্রস্তুত', tone: 'warning' },
   shipped: { label: 'পাঠানো হয়েছে', tone: 'info' },
   delivered: { label: 'ডেলিভারি সম্পন্ন', tone: 'success' },
   cancelled: { label: 'বাতিল', tone: 'danger' }
@@ -306,8 +321,10 @@ export const PAYMENT_STATUS = {
 export const CUSTOM_STATUS = {
   new: { label: 'নতুন', tone: 'warning' },
   contacted: { label: 'যোগাযোগ করা হয়েছে', tone: 'info' },
+  discussing: { label: 'আলোচনা চলছে', tone: 'info' },
+  confirmed: { label: 'নিশ্চিত', tone: 'warning' },
   completed: { label: 'সম্পন্ন', tone: 'success' },
-  cancelled: { label: 'বাতিল', tone: 'danger' }
+  rejected: { label: 'প্রত্যাখ্যাত', tone: 'danger' }
 };
 
 export function statusBadge(kind, value) {
@@ -356,3 +373,208 @@ export async function refreshNavBadges() {
     return;
   }
 }
+
+
+export function toBn(value) {
+  return String(value ?? '').replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
+}
+
+export function starsHtml(rating) {
+  const count = Math.max(0, Math.min(5, Number(rating) || 0));
+  return `<span class="astars" aria-label="${toBn(count)} / ৫">${Array.from({ length: 5 }, (_, i) => icon(i < count ? 'starFilled' : 'star', i < count ? 'is-filled' : '')).join('')}</span>`;
+}
+
+export function debounce(fn, wait = 300) {
+  let timer = null;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), wait);
+  };
+}
+
+export function paginate(items, page, size) {
+  const total = items.length;
+  const pages = Math.max(1, Math.ceil(total / size));
+  const safePage = Math.min(Math.max(1, Number(page) || 1), pages);
+  const start = (safePage - 1) * size;
+  return { items: items.slice(start, start + size), page: safePage, pages, total, start, end: Math.min(total, start + size) };
+}
+
+export function paginationHtml(page, pages, total, label = 'আইটেম', size = 10) {
+  if (!total) return '';
+  const pageButtons = [];
+  if (pages <= 7) {
+    for (let i = 1; i <= pages; i += 1) pageButtons.push(i);
+  } else if (page <= 4) {
+    pageButtons.push(1, 2, 3, 4, 5, '…', pages);
+  } else if (page >= pages - 3) {
+    pageButtons.push(1, '…', pages - 4, pages - 3, pages - 2, pages - 1, pages);
+  } else {
+    pageButtons.push(1, '…', page - 1, page, page + 1, '…', pages);
+  }
+  return `
+    <div class="admin-pagination">
+      <p>মোট ${toBn(total)} ${escapeHtml(label)}${total > 1 ? `ের মধ্যে ${toBn(Math.min((page - 1) * size + 1, total))}–${toBn(Math.min(page * size, total))} দেখানো হচ্ছে` : ''}</p>
+      <div class="admin-pagination-btns">
+        <button type="button" class="apage" data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''} aria-label="আগের পেজ">${icon('chevronLeft')}</button>
+        ${pageButtons.map((item) => item === '…'
+          ? '<span class="apage-dots">…</span>'
+          : `<button type="button" class="apage${item === page ? ' is-active' : ''}" data-page="${item}" ${item === page ? 'aria-current="page"' : ''}>${toBn(item)}</button>`).join('')}
+        <button type="button" class="apage" data-page="${page + 1}" ${page >= pages ? 'disabled' : ''} aria-label="পরের পেজ">${icon('chevronRight')}</button>
+      </div>
+    </div>`;
+}
+
+export async function uploadMediaFiles(files) {
+  const list = Array.from(files || []);
+  if (!list.length) throw new Error('কমপক্ষে একটি ছবি নির্বাচন করুন।');
+  const formData = new FormData();
+  for (const file of list) formData.append('files', file);
+  return adminApi('/api/admin/media', { method: 'POST', body: formData });
+}
+
+export async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(String(text));
+      return true;
+    }
+  } catch {
+    /* fall through */
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = String(text);
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+let mediaPickerBackdrop = null;
+let mediaPickerState = { page: 1, query: '', items: [], pages: 1, total: 0, onSelect: null, loading: false };
+let pickerRequestId = 0;
+
+function ensureMediaPicker() {
+  if (mediaPickerBackdrop) return mediaPickerBackdrop;
+  const el = document.createElement('div');
+  el.className = 'admin-modal-backdrop admin-picker-backdrop';
+  el.hidden = true;
+  el.innerHTML = `
+    <div class="admin-modal admin-picker-modal" role="dialog" aria-modal="true" aria-labelledby="admin-picker-title" tabindex="-1">
+      <div class="admin-modal-head">
+        <div>
+          <p class="admin-picker-eyebrow">মিডিয়া লাইব্রেরি</p>
+          <h2 id="admin-picker-title">ছবি নির্বাচন করুন</h2>
+        </div>
+        <button type="button" class="admin-modal-close" data-picker-close aria-label="বন্ধ করুন">${icon('x')}</button>
+      </div>
+      <div class="admin-picker-toolbar">
+        <label class="admin-search">${icon('search')}<input type="search" data-picker-search placeholder="ছবির নাম বা পাথ খুঁজুন…" aria-label="মিডিয়া খুঁজুন"></label>
+      </div>
+      <div class="admin-picker-body" data-picker-body></div>
+      <div class="admin-picker-foot" data-picker-foot></div>
+    </div>`;
+  document.body.appendChild(el);
+  mediaPickerBackdrop = el;
+  el.addEventListener('click', (event) => {
+    if (event.target === el) closeMediaPicker();
+    if (event.target.closest('[data-picker-close]')) closeMediaPicker();
+    const choose = event.target.closest('[data-picker-choose]');
+    if (choose) {
+      const path = choose.dataset.pickerChoose;
+      const callback = mediaPickerState.onSelect;
+      closeMediaPicker();
+      if (typeof callback === 'function') callback(path);
+      return;
+    }
+    const pageBtn = event.target.closest('[data-picker-page]');
+    if (pageBtn && !pageBtn.disabled) {
+      mediaPickerState.page = Number(pageBtn.dataset.pickerPage) || 1;
+      loadMediaPicker();
+    }
+  });
+  const searchInput = el.querySelector('[data-picker-search]');
+  searchInput?.addEventListener('input', debounce(() => {
+    mediaPickerState.query = searchInput.value.trim();
+    mediaPickerState.page = 1;
+    loadMediaPicker();
+  }, 280));
+  return el;
+}
+
+async function loadMediaPicker() {
+  if (!mediaPickerBackdrop) return;
+  const body = mediaPickerBackdrop.querySelector('[data-picker-body]');
+  const foot = mediaPickerBackdrop.querySelector('[data-picker-foot]');
+  const requestId = ++pickerRequestId;
+  body.innerHTML = loadingHtml('ছবি লোড হচ্ছে…');
+  foot.innerHTML = '';
+  try {
+    const params = new URLSearchParams({ page: String(mediaPickerState.page), limit: '24' });
+    if (mediaPickerState.query) params.set('search', mediaPickerState.query);
+    const data = await adminApi(`/api/admin/media?${params.toString()}`);
+    if (requestId !== pickerRequestId) return;
+    mediaPickerState.items = data.items || [];
+    mediaPickerState.pages = data.pages || 1;
+    mediaPickerState.total = data.total || 0;
+    mediaPickerState.page = data.page || 1;
+    if (!mediaPickerState.items.length) {
+      body.innerHTML = emptyState('কোনো ছবি পাওয়া যায়নি', mediaPickerState.query ? 'অন্য নাম দিয়ে খুঁজে দেখুন।' : 'মিডিয়া লাইব্রেরিতে এখনো কোনো ছবি নেই।', 'image');
+      return;
+    }
+    body.innerHTML = `<div class="admin-picker-grid">${mediaPickerState.items.map((item) => `
+      <button type="button" class="admin-picker-card" data-picker-choose="${escapeHtml(item.path)}" title="${escapeHtml(item.originalName)}">
+        <span class="admin-picker-thumb"><img src="${escapeHtml(item.path)}" alt="${escapeHtml(item.originalName)}" loading="lazy"></span>
+        <span class="admin-picker-name">${escapeHtml(item.originalName)}</span>
+        <span class="admin-picker-meta">${item.width && item.height ? `${toBn(item.width)}×${toBn(item.height)}` : 'ছবি'}${item.inUse ? ' • ব্যবহৃত' : ''}</span>
+      </button>`).join('')}</div>`;
+    const page = mediaPickerState.page;
+    const pages = mediaPickerState.pages;
+    foot.innerHTML = pages > 1 ? `
+      <span>পেজ ${toBn(page)} / ${toBn(pages)} • মোট ${toBn(mediaPickerState.total)}টি ছবি</span>
+      <div class="admin-pagination-btns">
+        <button type="button" class="apage" data-picker-page="${page - 1}" ${page <= 1 ? 'disabled' : ''} aria-label="আগের পেজ">${icon('chevronLeft')}</button>
+        <button type="button" class="apage" data-picker-page="${page + 1}" ${page >= pages ? 'disabled' : ''} aria-label="পরের পেজ">${icon('chevronRight')}</button>
+      </div>` : `<span>মোট ${toBn(mediaPickerState.total)}টি ছবি</span>`;
+  } catch (error) {
+    if (requestId !== pickerRequestId) return;
+    body.innerHTML = `<div class="admin-error">${icon('alert')}<h3>লোড করা যায়নি</h3><p>${escapeHtml(error?.message || 'মিডিয়া লোড করা যায়নি।')}</p><button type="button" class="abtn abtn-outline" data-picker-retry>${icon('refresh')}আবার চেষ্টা করুন</button></div>`;
+    body.querySelector('[data-picker-retry]')?.addEventListener('click', loadMediaPicker);
+  }
+}
+
+export function openMediaPicker({ onSelect } = {}) {
+  const el = ensureMediaPicker();
+  mediaPickerState = { page: 1, query: '', items: [], pages: 1, total: 0, onSelect: typeof onSelect === 'function' ? onSelect : null, loading: true };
+  const search = el.querySelector('[data-picker-search]');
+  if (search) search.value = '';
+  el.hidden = false;
+  document.body.classList.add('admin-modal-open');
+  requestAnimationFrame(() => search?.focus());
+  loadMediaPicker();
+}
+
+export function closeMediaPicker() {
+  if (!mediaPickerBackdrop || mediaPickerBackdrop.hidden) return;
+  mediaPickerBackdrop.hidden = true;
+  mediaPickerState.onSelect = null;
+  pickerRequestId += 1;
+  if (!modalBackdrop || modalBackdrop.hidden) document.body.classList.remove('admin-modal-open');
+}
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  if (mediaPickerBackdrop && !mediaPickerBackdrop.hidden) {
+    event.preventDefault();
+    event.stopPropagation();
+    closeMediaPicker();
+  }
+});

@@ -10,15 +10,18 @@ import {
   icon,
   loadingHtml,
   openModal,
+  paginate,
+  paginationHtml,
   refreshNavBadges,
   renderError,
   showFormMessage,
   statusBadge,
   statusOptions,
   toast,
+  toBn,
   withButtonLoading
 } from '/admin-assets/admin-core.js';
-import { escapeHtml, formatTaka, paymentLabel, toBn, whatsappLink } from '/js/utils.js';
+import { escapeHtml, formatTaka, paymentLabel, whatsappLink } from '/js/utils.js';
 
 let ordersUpdater = null;
 
@@ -31,22 +34,30 @@ function allFilterOptions(map, selected, allLabel) {
 
 function orderRowsHtml(orders) {
   return orders.map((order) => {
-    const itemCount = order.items.reduce((sum, item) => sum + item.qty, 0);
+    const totalQty = order.items.reduce((sum, item) => sum + item.qty, 0);
+    const itemsText = order.items.length
+      ? order.items.slice(0, 2).map((item) => `${escapeHtml(item.name)} × ${toBn(item.qty)}`).join(', ')
+      : 'কোনো পণ্য নেই';
     return `
       <tr>
         <td>
           <span class="cell-strong">${escapeHtml(order.orderCode)}</span>
-          <span class="cell-sub">${toBn(itemCount)} টি পণ্য</span>
+          <span class="cell-sub">${toBn(totalQty)} টি পণ্য</span>
         </td>
         <td>
           <strong>${escapeHtml(order.customerName)}</strong>
           <span class="cell-sub">${escapeHtml(order.phone)}</span>
         </td>
+        <td class="cell-products">
+          <span>${itemsText}</span>
+          ${order.items.length > 2 ? `<span class="cell-sub">আরও ${toBn(order.items.length - 2)}টি পণ্য</span>` : ''}
+        </td>
+        <td class="cell-address"><span>${escapeHtml(order.address)}</span></td>
+        <td class="cell-price">${formatTaka(order.total)}</td>
         <td>
           <span class="cell-sub">${escapeHtml(paymentLabel(order.paymentMethod))}</span>
           ${statusBadge('payment', order.paymentStatus)}
         </td>
-        <td class="cell-price">${formatTaka(order.total)}</td>
         <td>${statusBadge('order', order.status)}</td>
         <td class="cell-nowrap">${escapeHtml(formatDateTime(order.createdAt))}</td>
         <td>
@@ -58,15 +69,27 @@ function orderRowsHtml(orders) {
 
 export async function initOrders(root) {
   let orders = [];
-  const filters = { query: '', status: 'all', payment: 'all' };
+  const filters = {
+    query: '',
+    status: 'all',
+    payment: 'all',
+    from: '',
+    to: '',
+    sort: 'newest',
+    page: 1
+  };
+  const PAGE_SIZE = 10;
 
   root.innerHTML = loadingHtml('অর্ডার লোড হচ্ছে…');
 
   function filteredOrders() {
     const query = filters.query.trim().toLowerCase();
-    return orders.filter((order) => {
+    const list = orders.filter((order) => {
       if (filters.status !== 'all' && order.status !== filters.status) return false;
       if (filters.payment !== 'all' && order.paymentStatus !== filters.payment) return false;
+      const day = String(order.createdAt).slice(0, 10);
+      if (filters.from && day < filters.from) return false;
+      if (filters.to && day > filters.to) return false;
       if (!query) return true;
       const haystack = [
         order.orderCode,
@@ -77,13 +100,23 @@ export async function initOrders(root) {
       ].join(' ').toLowerCase();
       return haystack.includes(query);
     });
+    const sorters = {
+      newest: (a, b) => String(b.createdAt).localeCompare(String(a.createdAt)) || b.id - a.id,
+      oldest: (a, b) => String(a.createdAt).localeCompare(String(b.createdAt)) || a.id - b.id,
+      total_desc: (a, b) => b.total - a.total,
+      total_asc: (a, b) => a.total - b.total
+    };
+    return list.sort(sorters[filters.sort] || sorters.newest);
   }
 
   function renderTable() {
     const tableWrap = root.querySelector('#orders-table');
     const countEl = root.querySelector('#orders-count');
+    const pagerEl = root.querySelector('#orders-pagination');
     if (!tableWrap) return;
     const list = filteredOrders();
+    const pageData = paginate(list, filters.page, PAGE_SIZE);
+    filters.page = pageData.page;
     if (countEl) countEl.textContent = `${toBn(list.length)} টি অর্ডার`;
     if (!list.length) {
       tableWrap.innerHTML = emptyState(
@@ -91,23 +124,27 @@ export async function initOrders(root) {
         orders.length ? 'ফিল্টার বা খোঁজ পরিবর্তন করে আবার চেষ্টা করুন।' : 'নতুন অর্ডার এলে এখানে দেখা যাবে।',
         'cart'
       );
+      if (pagerEl) pagerEl.innerHTML = '';
       return;
     }
     tableWrap.innerHTML = `
-      <table class="admin-table">
+      <table class="admin-table orders-table">
         <thead>
           <tr>
-            <th>অর্ডার</th>
+            <th>অর্ডার আইডি</th>
             <th>কাস্টমার</th>
-            <th>পেমেন্ট</th>
+            <th>অর্ডারকৃত পণ্য</th>
+            <th>ডেলিভারি ঠিকানা</th>
             <th>মোট</th>
+            <th>পেমেন্ট</th>
             <th>স্ট্যাটাস</th>
             <th>তারিখ</th>
             <th></th>
           </tr>
         </thead>
-        <tbody>${orderRowsHtml(list)}</tbody>
+        <tbody>${orderRowsHtml(pageData.items)}</tbody>
       </table>`;
+    if (pagerEl) pagerEl.innerHTML = paginationHtml(pageData.page, pageData.pages, pageData.total, 'অর্ডার', PAGE_SIZE);
   }
 
   function renderShell() {
@@ -115,20 +152,30 @@ export async function initOrders(root) {
       <div class="admin-head">
         <div>
           <h2>অর্ডার ব্যবস্থাপনা</h2>
-          <p>গ্রাহকের অর্ডার দেখুন, স্ট্যাটাস ও পেমেন্টের তথ্য হালনাগাদ করুন।</p>
+          <p>গ্রাহকের অর্ডার দেখুন, স্ট্যাটাস, পেমেন্ট ও অভ্যন্তরীণ নোট হালনাগাদ করুন।</p>
         </div>
         <div class="admin-head-actions">
           <button type="button" class="abtn abtn-outline" data-action="refresh">${icon('refresh')}রিফ্রেশ</button>
         </div>
       </div>
-      <div class="admin-toolbar">
-        <input type="search" class="admin-input" id="orders-search" placeholder="অর্ডার কোড, নাম, ফোন বা পণ্য খুঁজুন…" value="${escapeHtml(filters.query)}" aria-label="অর্ডার খুঁজুন">
+      <div class="admin-toolbar admin-toolbar-multi">
+        <input type="search" class="admin-input" id="orders-search" placeholder="অর্ডার কোড, নাম, ফোন, ঠিকানা বা পণ্য খুঁজুন…" value="${escapeHtml(filters.query)}" aria-label="অর্ডার খুঁজুন">
         <select class="admin-select" id="orders-status-filter" aria-label="অর্ডার স্ট্যাটাস">${allFilterOptions(ORDER_STATUS, filters.status, 'সব স্ট্যাটাস')}</select>
         <select class="admin-select" id="orders-payment-filter" aria-label="পেমেন্ট স্ট্যাটাস">${allFilterOptions(PAYMENT_STATUS, filters.payment, 'সব পেমেন্ট')}</select>
+        <label class="admin-date-filter"><span>থেকে</span><input type="date" id="orders-from" value="${escapeHtml(filters.from)}"></label>
+        <label class="admin-date-filter"><span>পর্যন্ত</span><input type="date" id="orders-to" value="${escapeHtml(filters.to)}"></label>
+        <select class="admin-select" id="orders-sort" aria-label="সাজানোর ক্রম">
+          <option value="newest"${filters.sort === 'newest' ? ' selected' : ''}>নতুন আগে</option>
+          <option value="oldest"${filters.sort === 'oldest' ? ' selected' : ''}>পুরনো আগে</option>
+          <option value="total_desc"${filters.sort === 'total_desc' ? ' selected' : ''}>বেশি টাকা আগে</option>
+          <option value="total_asc"${filters.sort === 'total_asc' ? ' selected' : ''}>কম টাকা আগে</option>
+        </select>
+        <button type="button" class="abtn abtn-ghost abtn-sm" id="orders-clear-filters">${icon('x')}ফিল্টার মুছুন</button>
         <span class="admin-toolbar-count" id="orders-count"></span>
       </div>
       <div class="admin-card">
         <div class="admin-table-wrap" id="orders-table"></div>
+        <div id="orders-pagination" class="admin-pagination-wrap"></div>
       </div>`;
     renderTable();
   }
@@ -146,32 +193,50 @@ export async function initOrders(root) {
 
   ordersUpdater = (updated) => {
     const index = orders.findIndex((order) => order.id === updated.id);
-    if (index !== -1) {
-      orders[index] = updated;
-      if (root.querySelector('#orders-table')) renderTable();
-    }
+    if (index !== -1) orders[index] = updated;
+    else orders.unshift(updated);
+    if (root.querySelector('#orders-table')) renderTable();
   };
 
   root.oninput = (event) => {
     if (event.target.id !== 'orders-search') return;
     filters.query = event.target.value;
+    filters.page = 1;
     renderTable();
   };
 
   root.onchange = (event) => {
-    if (event.target.id === 'orders-status-filter') {
-      filters.status = event.target.value;
-      renderTable();
-    } else if (event.target.id === 'orders-payment-filter') {
-      filters.payment = event.target.value;
-      renderTable();
-    }
+    const id = event.target.id;
+    if (id === 'orders-status-filter') filters.status = event.target.value;
+    else if (id === 'orders-payment-filter') filters.payment = event.target.value;
+    else if (id === 'orders-from') filters.from = event.target.value;
+    else if (id === 'orders-to') filters.to = event.target.value;
+    else if (id === 'orders-sort') filters.sort = event.target.value;
+    else return;
+    filters.page = 1;
+    renderTable();
   };
 
   root.onclick = (event) => {
-    const refreshBtn = event.target.closest('[data-action="refresh"]');
-    if (refreshBtn) {
+    if (event.target.closest('[data-action="refresh"]')) {
       load();
+      return;
+    }
+    if (event.target.closest('#orders-clear-filters')) {
+      filters.query = '';
+      filters.status = 'all';
+      filters.payment = 'all';
+      filters.from = '';
+      filters.to = '';
+      filters.sort = 'newest';
+      filters.page = 1;
+      renderShell();
+      return;
+    }
+    const pageBtn = event.target.closest('[data-page]');
+    if (pageBtn && !pageBtn.disabled) {
+      filters.page = Number(pageBtn.dataset.page) || 1;
+      renderTable();
       return;
     }
     const viewBtn = event.target.closest('[data-action="view-order"]');
@@ -274,6 +339,10 @@ export async function openOrderDetail(orderId) {
           <select name="payment_status" class="admin-select">${statusOptions('payment', order.paymentStatus)}</select>
         </label>
       </div>
+      <label class="afield">
+        <span>অভ্যন্তরীণ নোট (শুধু অ্যাডমিন দেখবেন)</span>
+        <textarea name="internal_note" class="admin-input" rows="3" maxlength="1000" placeholder="অর্ডার সংক্রান্ত ব্যক্তিগত নোট লিখুন…">${escapeHtml(order.internalNote || '')}</textarea>
+      </label>
       <p class="aform-error" data-form-notice role="alert" hidden></p>
       <div class="aform-actions">
         <button type="button" class="abtn abtn-outline" data-close-modal>বন্ধ করুন</button>
@@ -294,7 +363,8 @@ export async function openOrderDetail(orderId) {
           method: 'PATCH',
           body: {
             status: form.elements.status.value,
-            payment_status: form.elements.payment_status.value
+            payment_status: form.elements.payment_status.value,
+            internal_note: form.elements.internal_note.value
           }
         });
         ordersUpdater?.(result.order);
@@ -348,25 +418,32 @@ function requestCardsHtml(requests) {
 
 export async function initCustomOrders(root) {
   let requests = [];
-  const filters = { query: '', status: 'all' };
+  const filters = { query: '', status: 'all', sort: 'newest', page: 1 };
+  const PAGE_SIZE = 6;
 
   root.innerHTML = loadingHtml('কাস্টম অর্ডার লোড হচ্ছে…');
 
   function filteredRequests() {
     const query = filters.query.trim().toLowerCase();
-    return requests.filter((request) => {
+    const list = requests.filter((request) => {
       if (filters.status !== 'all' && request.status !== filters.status) return false;
       if (!query) return true;
       return [request.requestCode, request.name, request.phone, request.productType, request.description]
         .join(' ').toLowerCase().includes(query);
     });
+    return list.sort((a, b) => filters.sort === 'oldest'
+      ? String(a.createdAt).localeCompare(String(b.createdAt)) || a.id - b.id
+      : String(b.createdAt).localeCompare(String(a.createdAt)) || b.id - a.id);
   }
 
   function renderList() {
     const listEl = root.querySelector('#custom-list');
     const countEl = root.querySelector('#custom-count');
+    const pagerEl = root.querySelector('#custom-pagination');
     if (!listEl) return;
     const list = filteredRequests();
+    const pageData = paginate(list, filters.page, PAGE_SIZE);
+    filters.page = pageData.page;
     if (countEl) countEl.textContent = `${toBn(list.length)} টি অনুরোধ`;
     if (!list.length) {
       listEl.className = '';
@@ -375,10 +452,12 @@ export async function initCustomOrders(root) {
         requests.length ? 'ফিল্টার বা খোঁজ পরিবর্তন করে দেখুন।' : 'গ্রাহক কাস্টম অর্ডারের ফর্ম পাঠালে এখানে দেখা যাবে।',
         'sparkle'
       );
+      if (pagerEl) pagerEl.innerHTML = '';
       return;
     }
     listEl.className = 'request-grid';
-    listEl.innerHTML = requestCardsHtml(list);
+    listEl.innerHTML = requestCardsHtml(pageData.items);
+    if (pagerEl) pagerEl.innerHTML = paginationHtml(pageData.page, pageData.pages, pageData.total, 'অনুরোধ', PAGE_SIZE);
   }
 
   function renderShell() {
@@ -392,12 +471,17 @@ export async function initCustomOrders(root) {
           <button type="button" class="abtn abtn-outline" data-action="refresh">${icon('refresh')}রিফ্রেশ</button>
         </div>
       </div>
-      <div class="admin-toolbar">
+      <div class="admin-toolbar admin-toolbar-multi">
         <input type="search" class="admin-input" id="custom-search" placeholder="কোড, নাম, ফোন বা বিবরণ খুঁজুন…" value="${escapeHtml(filters.query)}" aria-label="কাস্টম অনুরোধ খুঁজুন">
         <select class="admin-select" id="custom-status-filter" aria-label="স্ট্যাটাস">${allFilterOptions(CUSTOM_STATUS, filters.status, 'সব স্ট্যাটাস')}</select>
+        <select class="admin-select" id="custom-sort" aria-label="সাজানোর ক্রম">
+          <option value="newest"${filters.sort === 'newest' ? ' selected' : ''}>নতুন আগে</option>
+          <option value="oldest"${filters.sort === 'oldest' ? ' selected' : ''}>পুরনো আগে</option>
+        </select>
         <span class="admin-toolbar-count" id="custom-count"></span>
       </div>
-      <div id="custom-list"></div>`;
+      <div id="custom-list"></div>
+      <div id="custom-pagination" class="admin-pagination-wrap"></div>`;
     renderList();
   }
 
@@ -415,13 +499,20 @@ export async function initCustomOrders(root) {
   root.oninput = (event) => {
     if (event.target.id !== 'custom-search') return;
     filters.query = event.target.value;
+    filters.page = 1;
     renderList();
   };
 
   root.onchange = async (event) => {
-    const filter = event.target.closest('#custom-status-filter');
-    if (filter) {
-      filters.status = filter.value;
+    if (event.target.id === 'custom-status-filter') {
+      filters.status = event.target.value;
+      filters.page = 1;
+      renderList();
+      return;
+    }
+    if (event.target.id === 'custom-sort') {
+      filters.sort = event.target.value;
+      filters.page = 1;
       renderList();
       return;
     }
@@ -440,6 +531,7 @@ export async function initCustomOrders(root) {
       Object.assign(request, result.customOrder);
       toast(result.message || 'স্ট্যাটাস আপডেট করা হয়েছে।');
       await refreshNavBadges();
+      document.dispatchEvent(new CustomEvent('admin:data-changed', { detail: { source: 'custom-orders' } }));
       renderList();
     } catch (error) {
       select.value = previous;
@@ -451,6 +543,12 @@ export async function initCustomOrders(root) {
   root.onclick = (event) => {
     if (event.target.closest('[data-action="refresh"]')) {
       load();
+      return;
+    }
+    const pageBtn = event.target.closest('[data-page]');
+    if (pageBtn && !pageBtn.disabled) {
+      filters.page = Number(pageBtn.dataset.page) || 1;
+      renderList();
       return;
     }
     const deleteBtn = event.target.closest('[data-action="delete-request"]');

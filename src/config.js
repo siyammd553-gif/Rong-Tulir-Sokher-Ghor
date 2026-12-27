@@ -27,9 +27,10 @@ fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 
 export const PORT = Number(process.env.PORT) || 3000;
 
-export const ADMIN_USER = process.env.ADMIN_USER || 'admin';
+export const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'admin@rongtulirshokherghor.com').trim().toLowerCase();
+export const ADMIN_NAME = (process.env.ADMIN_NAME || 'প্রধান অ্যাডমিন').trim();
 export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'RongTuli@2026';
-export const USING_DEFAULT_ADMIN = !process.env.ADMIN_PASSWORD;
+export const USING_DEFAULT_ADMIN_PASSWORD = !process.env.ADMIN_PASSWORD;
 
 const secretFile = path.join(DATA_DIR, '.session-secret');
 let sessionSecret = process.env.SESSION_SECRET;
