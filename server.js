@@ -9,7 +9,7 @@ import {
   VIEWS_DIR
 } from './src/config.js';
 import { db } from './src/db.js';
-import { getAdmin, requireAdminPage } from './src/auth.js';
+import { getAdmin, refreshSessionIfNeeded, requireAdminPage } from './src/auth.js';
 import { isGoogleAuthConfigured } from './src/googleAuth.js';
 import { HttpError } from './src/utils.js';
 import { removeUploadedFile, uploadedPath } from './src/uploads.js';
@@ -46,6 +46,8 @@ app.use((req, res, next) => {
   }
   next();
 });
+
+app.use(refreshSessionIfNeeded);
 
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false, limit: '200kb' }));

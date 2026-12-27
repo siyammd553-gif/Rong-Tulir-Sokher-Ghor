@@ -187,6 +187,9 @@ async function start() {
   await initSession();
   activateTab(tabFromPath(), { replace: true });
   refreshNavBadges();
+  setInterval(() => {
+    adminApi('/api/admin/session').catch(() => {});
+  }, 15 * 60 * 1000);
 }
 
 start();

@@ -49,7 +49,7 @@ export function createSession(admin) {
 export function setSessionCookie(req, res, token) {
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true,
-    sameSite: 'strict',
+    sameSite: 'lax',
     secure: isSecureRequest(req),
     maxAge: SESSION_TTL_MS,
     path: '/'
@@ -59,10 +59,24 @@ export function setSessionCookie(req, res, token) {
 export function clearSessionCookie(req, res) {
   res.clearCookie(SESSION_COOKIE, {
     httpOnly: true,
-    sameSite: 'strict',
+    sameSite: 'lax',
     secure: isSecureRequest(req),
     path: '/'
   });
+}
+
+export function refreshSessionIfNeeded(req, res, next) {
+  const cookies = parseCookies(req.headers.cookie);
+  const token = cookies[SESSION_COOKIE];
+  if (!token || token.length < 32) return next();
+  const row = db.prepare('SELECT token_hash, expires_at FROM sessions WHERE token_hash = ?').get(hashToken(token));
+  if (!row) return next();
+  const remaining = Number(row.expires_at) - Date.now();
+  if (remaining <= 0 || remaining >= SESSION_TTL_MS) return next();
+  db.prepare('UPDATE sessions SET expires_at = ? WHERE token_hash = ?')
+    .run(Date.now() + SESSION_TTL_MS, row.token_hash);
+  setSessionCookie(req, res, token);
+  next();
 }
 
 export function getAdmin(req) {

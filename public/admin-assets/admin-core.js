@@ -2,15 +2,7 @@ import { api } from '/js/api.js';
 import { escapeHtml } from '/js/utils.js';
 
 export async function adminApi(path, options) {
-  try {
-    return await api(path, options);
-  } catch (error) {
-    if (error?.status === 401) {
-      window.location.replace('/admin');
-      return new Promise(() => {});
-    }
-    throw error;
-  }
+  return await api(path, options);
 }
 
 const ICONS = {
