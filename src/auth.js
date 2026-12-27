@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
-import { SESSION_COOKIE, SESSION_SECRET, SESSION_TTL_MS } from './config.js';
+import { ADMIN_GOOGLE_EMAIL, ADMIN_NAME, SESSION_COOKIE, SESSION_SECRET, SESSION_TTL_MS } from './config.js';
 import { db } from './db.js';
-import { verifyPassword } from './password.js';
+import { hashPassword } from './password.js';
 import { parseCookies } from './utils.js';
 
 function hashToken(token) {
@@ -12,13 +12,26 @@ function isSecureRequest(req) {
   return req.secure || req.headers['x-forwarded-proto'] === 'https';
 }
 
-export function verifyCredentials(email, password) {
-  const normalized = String(email || '').trim().toLowerCase();
-  if (!normalized || typeof password !== 'string' || !password) return null;
-  const user = db.prepare('SELECT * FROM admin_users WHERE lower(email) = ? AND active = 1').get(normalized);
-  if (!user) return null;
-  if (!verifyPassword(password, user.password_hash)) return null;
-  return user;
+export function provisionGoogleAdmin(claims = {}) {
+  const email = ADMIN_GOOGLE_EMAIL;
+  let user = db.prepare('SELECT * FROM admin_users WHERE lower(email) = ?').get(email);
+  if (!user) {
+    const rawName = typeof claims.name === 'string' ? claims.name.trim().slice(0, 80) : '';
+    const name = rawName || ADMIN_NAME;
+    const result = db.prepare('INSERT INTO admin_users (name, email, password_hash, role, active) VALUES (?, ?, ?, ?, 1)')
+      .run(name, email, hashPassword(crypto.randomBytes(32).toString('hex')), 'admin');
+    user = db.prepare('SELECT * FROM admin_users WHERE id = ?').get(Number(result.lastInsertRowid));
+  } else if (Number(user.active) !== 1 || user.role !== 'admin') {
+    db.prepare("UPDATE admin_users SET active = 1, role = 'admin' WHERE id = ?").run(user.id);
+    user = db.prepare('SELECT * FROM admin_users WHERE id = ?').get(user.id);
+  }
+  return {
+    id: Number(user.id),
+    name: user.name,
+    email: user.email,
+    username: user.email,
+    role: user.role
+  };
 }
 
 export function createSession(admin) {
@@ -68,6 +81,10 @@ export function getAdmin(req) {
     return null;
   }
   if (Number(row.expires_at) < Date.now() || Number(row.active) !== 1) {
+    db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+    return null;
+  }
+  if (String(row.email || '').trim().toLowerCase() !== ADMIN_GOOGLE_EMAIL) {
     db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
     return null;
   }

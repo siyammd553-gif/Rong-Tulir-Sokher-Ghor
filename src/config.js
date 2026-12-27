@@ -28,10 +28,11 @@ fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 
 export const PORT = Number(process.env.PORT) || 3000;
 
-export const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'admin@rongtulirshokherghor.com').trim().toLowerCase();
 export const ADMIN_NAME = (process.env.ADMIN_NAME || 'প্রধান অ্যাডমিন').trim();
-export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'RongTuli@2026';
-export const USING_DEFAULT_ADMIN_PASSWORD = !process.env.ADMIN_PASSWORD;
+export const ADMIN_GOOGLE_EMAIL = 'siyammd553@gmail.com';
+export const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
+export const GOOGLE_CLIENT_SECRET = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
+export const GOOGLE_REDIRECT_URI = (process.env.GOOGLE_REDIRECT_URI || '').trim();
 
 const secretFile = path.join(DATA_DIR, '.session-secret');
 let sessionSecret = process.env.SESSION_SECRET;

@@ -550,6 +550,34 @@ img {
   border-radius: 14px;
 }
 
+.admin-google-btn {
+  background: #fff;
+  border-color: var(--a-line-strong);
+  color: #3c4043;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(59, 42, 32, 0.08);
+}
+
+.admin-google-btn:hover {
+  background: #fffdfa;
+  border-color: var(--a-primary);
+  color: var(--a-ink);
+}
+
+.admin-google-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.admin-google-btn.is-loading {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+#login-error {
+  margin-bottom: 12px;
+}
+
 .admin-login-back {
   display: inline-flex;
   align-items: center;

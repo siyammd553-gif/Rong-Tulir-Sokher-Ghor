@@ -3,15 +3,14 @@ import path from 'node:path';
 import express from 'express';
 import multer from 'multer';
 import {
-  ADMIN_EMAIL,
   PORT,
   PUBLIC_DIR,
-  USING_DEFAULT_ADMIN_PASSWORD,
   UPLOAD_DIR,
   VIEWS_DIR
 } from './src/config.js';
 import { db } from './src/db.js';
 import { getAdmin, requireAdminPage } from './src/auth.js';
+import { isGoogleAuthConfigured } from './src/googleAuth.js';
 import { HttpError } from './src/utils.js';
 import { removeUploadedFile, uploadedPath } from './src/uploads.js';
 import { syncMediaLibrary } from './src/media.js';
@@ -170,8 +169,8 @@ if (process.env.VERCEL !== '1') {
   const server = app.listen(PORT, () => {
     console.log(`রং তুলির শখের ঘর চালু হয়েছে: http://localhost:${PORT}`);
     console.log(`অ্যাডমিন প্যানেল: http://localhost:${PORT}/admin`);
-    if (USING_DEFAULT_ADMIN_PASSWORD) {
-      console.warn(`ডিফল্ট অ্যাডমিন লগইন ব্যবহার হচ্ছে (${ADMIN_EMAIL} / RongTuli@2026)। নিরাপত্তার জন্য .env এ ADMIN_EMAIL ও ADMIN_PASSWORD সেট করুন।`);
+    if (!isGoogleAuthConfigured()) {
+      console.warn('Google OAuth কনফিগার করা হয়নি। .env এ GOOGLE_CLIENT_ID ও GOOGLE_CLIENT_SECRET সেট করুন।');
     }
   });
 

@@ -1,5 +1,6 @@
+import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { DB_PATH, ADMIN_EMAIL, ADMIN_NAME, ADMIN_PASSWORD } from './config.js';
+import { DB_PATH, ADMIN_GOOGLE_EMAIL, ADMIN_NAME } from './config.js';
 import { hashPassword } from './password.js';
 
 export const db = new DatabaseSync(DB_PATH);
@@ -255,12 +256,15 @@ export function seedDatabase() {
     insertSetting.run(key, value);
   }
 
-  const adminCount = db.prepare('SELECT COUNT(*) AS count FROM admin_users').get().count;
-  if (Number(adminCount) === 0) {
+  const googleAdmin = db.prepare('SELECT id FROM admin_users WHERE lower(email) = ?').get(ADMIN_GOOGLE_EMAIL);
+  if (!googleAdmin) {
     db.prepare('INSERT INTO admin_users (name, email, password_hash, role, active) VALUES (?, ?, ?, ?, 1)')
-      .run(ADMIN_NAME, ADMIN_EMAIL, hashPassword(ADMIN_PASSWORD), 'admin');
+      .run(ADMIN_NAME, ADMIN_GOOGLE_EMAIL, hashPassword(crypto.randomBytes(32).toString('hex')), 'admin');
+  } else {
+    db.prepare("UPDATE admin_users SET active = 1, role = 'admin' WHERE id = ?").run(googleAdmin.id);
   }
-  db.prepare('DELETE FROM sessions WHERE admin_id IS NULL').run();
+  db.prepare('UPDATE admin_users SET active = 0 WHERE lower(email) != ?').run(ADMIN_GOOGLE_EMAIL);
+  db.prepare('DELETE FROM sessions WHERE admin_id IS NULL OR admin_id IN (SELECT id FROM admin_users WHERE active = 0)').run();
   db.prepare("UPDATE custom_orders SET status = 'rejected' WHERE status = 'cancelled'").run();
 
   const insertCategory = db.prepare('INSERT OR IGNORE INTO categories (name, name_en, slug, sort_order, active) VALUES (?, ?, ?, ?, 1)');
