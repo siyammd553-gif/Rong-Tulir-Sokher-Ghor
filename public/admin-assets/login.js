@@ -34,7 +34,7 @@ if (form && submitBtn) {
         method: 'POST',
         body: { email, password }
       });
-      window.location.replace('/admin');
+      window.location.replace('/admin/dashboard');
     } catch (error) {
       showError(error.message || 'লগইন করা যায়নি। আবার চেষ্টা করুন।');
       submitBtn.disabled = false;

@@ -95,7 +95,7 @@ export function requireAdminApi(req, res, next) {
 
 export function requireAdminPage(req, res, next) {
   const admin = getAdmin(req);
-  if (!admin) return res.redirect('/admin/login');
+  if (!admin) return res.redirect('/admin');
   req.admin = admin;
   next();
 }

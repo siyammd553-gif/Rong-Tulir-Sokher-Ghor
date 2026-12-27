@@ -15,7 +15,8 @@ if (fs.existsSync(envFile)) {
   }
 }
 
-export const DATA_DIR = path.resolve(ROOT, process.env.DATA_DIR || 'data');
+const DEFAULT_DATA_DIR = process.env.VERCEL ? '/tmp/rong-tuli-data' : 'data';
+export const DATA_DIR = path.resolve(ROOT, process.env.DATA_DIR || DEFAULT_DATA_DIR);
 export const DB_PATH = path.resolve(ROOT, process.env.DB_PATH || path.join(DATA_DIR, 'shop.sqlite'));
 export const UPLOAD_DIR = path.resolve(ROOT, process.env.UPLOAD_DIR || path.join(DATA_DIR, 'uploads'));
 export const PUBLIC_DIR = path.join(ROOT, 'public');

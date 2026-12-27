@@ -639,6 +639,7 @@ img {
   font-size: 0.94rem;
   font-weight: 400;
   text-align: left;
+  text-decoration: none;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 

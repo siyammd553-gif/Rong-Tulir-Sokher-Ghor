@@ -42,9 +42,21 @@ const views = Array.from(document.querySelectorAll('.admin-view'));
 
 let currentTab = 'dashboard';
 
-function tabFromHash() {
-  const hash = window.location.hash.replace(/^#/, '');
-  return Object.prototype.hasOwnProperty.call(TABS, hash) ? hash : 'dashboard';
+const PATH_ALIASES = {
+  settings: 'business',
+  business: 'business'
+};
+
+function pathForTab(tab) {
+  return tab === 'business' ? '/admin/settings' : `/admin/${tab}`;
+}
+
+function tabFromPath() {
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (pathname === '/admin' || pathname === '/admin/login') return 'dashboard';
+  const segment = pathname.startsWith('/admin/') ? pathname.slice('/admin/'.length) : '';
+  if (Object.prototype.hasOwnProperty.call(PATH_ALIASES, segment)) return PATH_ALIASES[segment];
+  return Object.prototype.hasOwnProperty.call(TABS, segment) ? segment : 'dashboard';
 }
 
 function closeSidebar() {
@@ -69,13 +81,15 @@ function toggleSidebar() {
   else openSidebar();
 }
 
-function setHash(tab) {
-  const url = new URL(window.location.href);
-  url.hash = tab === 'dashboard' ? '' : tab;
-  window.history.replaceState(null, '', url);
+function setPath(tab, { replace = false } = {}) {
+  const target = pathForTab(tab);
+  if (window.location.pathname === target && !window.location.hash) return;
+  const state = { tab };
+  if (replace) window.history.replaceState(state, '', target);
+  else window.history.pushState(state, '', target);
 }
 
-function activateTab(tab, { updateHash = true } = {}) {
+function activateTab(tab, { updateHistory = true, replace = false } = {}) {
   const key = Object.prototype.hasOwnProperty.call(TABS, tab) ? tab : 'dashboard';
   const config = TABS[key];
   currentTab = key;
@@ -95,7 +109,7 @@ function activateTab(tab, { updateHash = true } = {}) {
   document.title = `${config.title} | অ্যাডমিন প্যানেল | রং তুলির শখের ঘর`;
 
   closeSidebar();
-  if (updateHash) setHash(key);
+  if (updateHistory) setPath(key, { replace });
 
   const root = document.getElementById(config.contentId);
   if (!root) return;
@@ -106,20 +120,25 @@ function activateTab(tab, { updateHash = true } = {}) {
 }
 
 for (const button of navButtons) {
-  button.addEventListener('click', () => activateTab(button.dataset.tab));
+  button.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    activateTab(button.dataset.tab);
+  });
 }
 
 document.addEventListener('click', (event) => {
   const target = event.target.closest('[data-go-tab]');
   if (!target) return;
+  const anchor = target.closest('a[href]');
+  if (anchor && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) return;
   event.preventDefault();
   activateTab(target.dataset.goTab);
 });
 
-window.addEventListener('hashchange', () => {
-  const hash = window.location.hash.replace(/^#/, '');
-  if (!hash || !Object.prototype.hasOwnProperty.call(TABS, hash)) return;
-  if (hash !== currentTab) activateTab(hash, { updateHash: false });
+window.addEventListener('popstate', () => {
+  const tab = tabFromPath();
+  if (tab !== currentTab) activateTab(tab, { updateHistory: false });
 });
 
 menuBtn?.addEventListener('click', toggleSidebar);
@@ -141,7 +160,7 @@ logoutBtn?.addEventListener('click', async () => {
   await withButtonLoading(logoutBtn, 'লগআউট হচ্ছে…', async () => {
     try {
       await adminApi('/api/admin/logout', { method: 'POST' });
-      window.location.replace('/admin/login');
+      window.location.replace('/admin');
     } catch (error) {
       toast(error?.message || 'লগআউট করা যায়নি। আবার চেষ্টা করুন।', 'error');
     }
@@ -151,7 +170,7 @@ logoutBtn?.addEventListener('click', async () => {
 document.addEventListener('admin:data-changed', (event) => {
   refreshNavBadges();
   if (event.detail?.source === 'orders' && currentTab === 'dashboard') {
-    activateTab('dashboard', { updateHash: false });
+    activateTab('dashboard', { updateHistory: false });
   }
 });
 
@@ -166,7 +185,7 @@ async function initSession() {
 
 async function start() {
   await initSession();
-  activateTab(tabFromHash(), { updateHash: false });
+  activateTab(tabFromPath(), { replace: true });
   refreshNavBadges();
 }
 

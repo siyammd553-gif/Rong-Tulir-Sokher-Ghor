@@ -83,13 +83,44 @@ app.get('/', (req, res) => {
   sendHtml(res, path.join(PUBLIC_DIR, 'index.html'));
 });
 
+const ADMIN_PAGE_ROUTES = [
+  '/admin/dashboard',
+  '/admin/products',
+  '/admin/categories',
+  '/admin/orders',
+  '/admin/customers',
+  '/admin/custom-orders',
+  '/admin/banners',
+  '/admin/reviews',
+  '/admin/homepage',
+  '/admin/media',
+  '/admin/contact',
+  '/admin/settings',
+  '/admin/logs',
+  '/admin/messages'
+];
+
 app.get('/admin/login', (req, res) => {
-  if (getAdmin(req)) return res.redirect('/admin');
+  res.redirect(getAdmin(req) ? '/admin/dashboard' : '/admin');
+});
+
+app.get('/admin', (req, res) => {
+  if (getAdmin(req)) return res.redirect('/admin/dashboard');
   sendHtml(res, path.join(VIEWS_DIR, 'admin-login.html'));
 });
 
-app.get('/admin', requireAdminPage, (req, res) => {
+app.get('/admin/business', requireAdminPage, (req, res) => {
+  res.redirect('/admin/settings');
+});
+
+app.get(ADMIN_PAGE_ROUTES, requireAdminPage, (req, res) => {
   sendHtml(res, path.join(VIEWS_DIR, 'admin.html'));
+});
+
+app.use('/admin', (req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  if (!req.admin && !getAdmin(req)) return res.redirect('/admin');
+  next();
 });
 
 app.use('/api', publicRouter);
@@ -133,24 +164,28 @@ app.use((error, req, res, next) => {
 
 syncMediaLibrary();
 
-const server = app.listen(PORT, () => {
-  console.log(`রং তুলির শখের ঘর চালু হয়েছে: http://localhost:${PORT}`);
-  console.log(`অ্যাডমিন প্যানেল: http://localhost:${PORT}/admin`);
-  if (USING_DEFAULT_ADMIN_PASSWORD) {
-    console.warn(`ডিফল্ট অ্যাডমিন লগইন ব্যবহার হচ্ছে (${ADMIN_EMAIL} / RongTuli@2026)। নিরাপত্তার জন্য .env এ ADMIN_EMAIL ও ADMIN_PASSWORD সেট করুন।`);
-  }
-});
+export default app;
 
-function shutdown() {
-  server.close(() => {
-    try { db.close(); } catch { /* noop */ }
-    process.exit(0);
+if (process.env.VERCEL !== '1') {
+  const server = app.listen(PORT, () => {
+    console.log(`রং তুলির শখের ঘর চালু হয়েছে: http://localhost:${PORT}`);
+    console.log(`অ্যাডমিন প্যানেল: http://localhost:${PORT}/admin`);
+    if (USING_DEFAULT_ADMIN_PASSWORD) {
+      console.warn(`ডিফল্ট অ্যাডমিন লগইন ব্যবহার হচ্ছে (${ADMIN_EMAIL} / RongTuli@2026)। নিরাপত্তার জন্য .env এ ADMIN_EMAIL ও ADMIN_PASSWORD সেট করুন।`);
+    }
   });
-  setTimeout(() => process.exit(0), 3000).unref();
-}
 
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+  function shutdown() {
+    server.close(() => {
+      try { db.close(); } catch { /* noop */ }
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 3000).unref();
+  }
+
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
 
 if (!fs.existsSync(path.join(PUBLIC_DIR, 'index.html'))) {
   console.error('public/index.html পাওয়া যায়নি!');

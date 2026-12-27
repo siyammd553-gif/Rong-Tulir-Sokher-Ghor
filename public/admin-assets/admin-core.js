@@ -6,7 +6,7 @@ export async function adminApi(path, options) {
     return await api(path, options);
   } catch (error) {
     if (error?.status === 401) {
-      window.location.replace('/admin/login');
+      window.location.replace('/admin');
       return new Promise(() => {});
     }
     throw error;
