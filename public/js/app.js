@@ -92,6 +92,7 @@ function applyBrandLogo(logo) {
       img.removeAttribute('src');
       img.hidden = true;
     }
+    img.closest('.brand-mark')?.classList.toggle('has-custom-logo', Boolean(src));
   });
   document.querySelectorAll('.brand-mark > svg').forEach((svg) => {
     svg.hidden = Boolean(src);

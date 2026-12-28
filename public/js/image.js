@@ -32,21 +32,28 @@ export async function compressImage(file, { maxWidth = 1600, maxHeight = 1600, q
   const width = Math.max(1, Math.round(image.naturalWidth * ratio));
   const height = Math.max(1, Math.round(image.naturalHeight * ratio));
 
+  const keepAlpha = file.type === 'image/png' || file.type === 'image/webp';
+  if (keepAlpha && ratio >= 1 && file.size <= maxBytes) return file;
+
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d');
   if (!context) return file;
-  context.fillStyle = '#fffdf9';
-  context.fillRect(0, 0, width, height);
+  if (!keepAlpha) {
+    context.fillStyle = '#fffdf9';
+    context.fillRect(0, 0, width, height);
+  }
   context.drawImage(image, 0, 0, width, height);
 
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+  const outputType = file.type === 'image/png' ? 'image/png' : file.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
+  const outputExt = outputType === 'image/png' ? 'png' : outputType === 'image/webp' ? 'webp' : 'jpg';
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, outputType, quality));
   if (!blob) return file;
   if (blob.size > maxBytes) {
     throw new Error('ছবিটি ছোট করার পরেও অনেক বড়। ছোট আকারের ছবি চেষ্টা করুন।');
   }
 
   const baseName = (file.name || 'image').replace(/\.[^.]+$/, '');
-  return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg', lastModified: Date.now() });
+  return new File([blob], `${baseName}.${outputExt}`, { type: outputType, lastModified: Date.now() });
 }

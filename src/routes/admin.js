@@ -1186,6 +1186,9 @@ adminRouter.put('/settings', (req, res) => {
   const changed = keys.filter((key) => Object.prototype.hasOwnProperty.call(updated, key) && updated[key] !== before[key]);
   const upsert = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
   for (const key of changed) upsert.run(key, updated[key]);
+  if (changed.includes('logo_image') && before.logo_image && before.logo_image !== updated.logo_image) {
+    deleteFileIfUnused(before.logo_image);
+  }
   if (changed.length) logActivity(req.admin, 'update', 'settings', '', `সেটিংস আপডেট: ${changed.join(', ')}`);
   res.json({
     settings: getSettings(),

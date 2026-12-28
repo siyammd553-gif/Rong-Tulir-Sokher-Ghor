@@ -666,7 +666,7 @@ export async function initBusinessSettings(root) {
                     value: settings.logo_image,
                     label: 'ব্র্যান্ড লোগো',
                     clearable: true,
-                    hint: 'হেডার ও ফুটারে লোগো হিসেবে দেখানো হবে। খালি রাখলে শুধু লেখা দেখাবে।'
+                    hint: 'হেডার ও ফুটারে লোগো হিসেবে দেখানো হবে। খালি রাখলে ডিফল্ট লোগো দেখানো হবে। স্বচ্ছ PNG লোগোর ট্রান্সপারেন্সি অক্ষুণ্ণ থাকবে।'
                   })}
                 </div>
               </div>

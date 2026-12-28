@@ -123,6 +123,10 @@ app.use('/admin', (req, res, next) => {
   next();
 });
 
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
 app.use('/api', publicRouter);
 app.use('/api/admin', adminRouter);
 
