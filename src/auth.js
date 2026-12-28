@@ -4,8 +4,17 @@ import { db } from './db.js';
 import { hashPassword } from './password.js';
 import { parseCookies } from './utils.js';
 
-function hashToken(token) {
-  return crypto.createHmac('sha256', SESSION_SECRET).update(token).digest('hex');
+const TOKEN_VERSION = 'rt1';
+
+function signTokenBody(body) {
+  return crypto.createHmac('sha256', SESSION_SECRET).update(`${TOKEN_VERSION}.${body}`).digest('base64url');
+}
+
+function safeEqualText(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
 }
 
 function isSecureRequest(req) {
@@ -40,15 +49,51 @@ export function provisionAdmin() {
   };
 }
 
+function issueToken(admin, expiresAt = Date.now() + SESSION_TTL_MS) {
+  const payload = {
+    sub: Number(admin.id),
+    name: admin.name || ADMIN_NAME,
+    email: admin.email || ADMIN_PRIMARY_EMAIL,
+    role: admin.role || 'admin',
+    iat: Date.now(),
+    exp: expiresAt
+  };
+  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  return { token: `${TOKEN_VERSION}.${body}.${signTokenBody(body)}`, expiresAt };
+}
+
+export function readSessionToken(token) {
+  if (typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts[0] !== TOKEN_VERSION || !parts[1] || !parts[2]) return null;
+  if (!safeEqualText(parts[2], signTokenBody(parts[1]))) return null;
+  let payload;
+  try {
+    payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+  if (!payload || typeof payload !== 'object') return null;
+  if (!Number.isFinite(Number(payload.sub)) || !Number.isFinite(Number(payload.exp))) return null;
+  if (Number(payload.exp) <= Date.now()) return null;
+  return {
+    admin: {
+      id: Number(payload.sub),
+      name: typeof payload.name === 'string' ? payload.name : ADMIN_NAME,
+      email: typeof payload.email === 'string' ? payload.email : ADMIN_PRIMARY_EMAIL,
+      username: typeof payload.email === 'string' ? payload.email : ADMIN_PRIMARY_EMAIL,
+      role: typeof payload.role === 'string' && payload.role ? payload.role : 'admin'
+    },
+    expiresAt: Number(payload.exp),
+    issuedAt: Number(payload.iat) || 0
+  };
+}
+
 export function createSession(admin) {
-  const token = crypto.randomBytes(32).toString('hex');
-  const expiresAt = Date.now() + SESSION_TTL_MS;
-  db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
-  db.prepare(`
-    INSERT INTO sessions (token_hash, username, admin_id, email, role, expires_at)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `).run(hashToken(token), admin.email, admin.id, admin.email, admin.role || 'admin', expiresAt);
-  db.prepare("UPDATE admin_users SET last_login_at = datetime('now') WHERE id = ?").run(admin.id);
+  const { token, expiresAt } = issueToken(admin);
+  try {
+    db.prepare("UPDATE admin_users SET last_login_at = datetime('now') WHERE lower(email) = ?").run(admin.email);
+  } catch { /* noop */ }
   return { token, expiresAt };
 }
 
@@ -72,51 +117,30 @@ export function clearSessionCookie(req, res) {
 }
 
 export function refreshSessionIfNeeded(req, res, next) {
+  if (!req.path.startsWith('/admin') && !req.path.startsWith('/api/admin')) return next();
   const cookies = parseCookies(req.headers.cookie);
   const token = cookies[SESSION_COOKIE];
-  if (!token || token.length < 32) return next();
-  const row = db.prepare('SELECT token_hash, expires_at FROM sessions WHERE token_hash = ?').get(hashToken(token));
-  if (!row) return next();
-  const remaining = Number(row.expires_at) - Date.now();
-  if (remaining <= 0 || remaining >= SESSION_TTL_MS) return next();
-  db.prepare('UPDATE sessions SET expires_at = ? WHERE token_hash = ?')
-    .run(Date.now() + SESSION_TTL_MS, row.token_hash);
-  setSessionCookie(req, res, token);
+  if (!token) return next();
+  const session = readSessionToken(token);
+  if (!session) return next();
+  const remaining = session.expiresAt - Date.now();
+  if (remaining < SESSION_TTL_MS - 5 * 60 * 1000) {
+    const refreshed = issueToken(session.admin);
+    setSessionCookie(req, res, refreshed.token);
+  }
   next();
 }
 
 export function getAdmin(req) {
   const cookies = parseCookies(req.headers.cookie);
   const token = cookies[SESSION_COOKIE];
-  if (!token || token.length < 32) return null;
-  const tokenHash = hashToken(token);
-  const row = db.prepare(`
-    SELECT s.expires_at, u.id, u.name, u.email, u.role, u.active
-    FROM sessions s
-    JOIN admin_users u ON u.id = s.admin_id
-    WHERE s.token_hash = ?
-  `).get(tokenHash);
-  if (!row) {
-    db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
-    return null;
-  }
-  if (Number(row.expires_at) < Date.now() || Number(row.active) !== 1) {
-    db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
-    return null;
-  }
-  return {
-    id: row.id,
-    name: row.name,
-    email: row.email,
-    username: row.email,
-    role: row.role
-  };
+  if (!token) return null;
+  const session = readSessionToken(token);
+  return session ? session.admin : null;
 }
 
-export function destroySession(req) {
-  const cookies = parseCookies(req.headers.cookie);
-  const token = cookies[SESSION_COOKIE];
-  if (token) db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
+export function destroySession() {
+  return undefined;
 }
 
 export function requireAdminApi(req, res, next) {

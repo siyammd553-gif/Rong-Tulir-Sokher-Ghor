@@ -32,17 +32,10 @@ export const ADMIN_NAME = (process.env.ADMIN_NAME || 'প্রধান অ্�
 export const ADMIN_PIN = (process.env.ADMIN_PIN || '2580').trim();
 export const ADMIN_PRIMARY_EMAIL = 'admin@rongtuli.local';
 
-const secretFile = path.join(DATA_DIR, '.session-secret');
-let sessionSecret = process.env.SESSION_SECRET;
-if (!sessionSecret) {
-  if (fs.existsSync(secretFile)) {
-    sessionSecret = fs.readFileSync(secretFile, 'utf8').trim();
-  }
-  if (!sessionSecret) {
-    sessionSecret = crypto.randomBytes(48).toString('hex');
-    fs.writeFileSync(secretFile, sessionSecret, { mode: 0o600 });
-  }
+function deriveSessionSecret() {
+  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET.trim();
+  return crypto.createHmac('sha256', ADMIN_PIN).update('rong-tuli-admin-session-v1').digest('hex');
 }
-export const SESSION_SECRET = sessionSecret;
+export const SESSION_SECRET = deriveSessionSecret();
 export const SESSION_COOKIE = 'rt_admin_session';
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
