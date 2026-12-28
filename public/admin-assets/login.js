@@ -1,26 +1,63 @@
+const form = document.getElementById('pin-login-form');
+const pinInput = document.getElementById('admin-pin');
+const submitBtn = document.getElementById('pin-login-btn');
 const errorEl = document.getElementById('login-error');
 
-const ERROR_MESSAGES = {
-  google_not_configured: 'Google লগইন এখনো কনফিগার করা হয়নি। অ্যাডমিনের সাথে যোগাযোগ করুন।',
-  access_denied: 'Google লগইন বাতিল করা হয়েছে।',
-  invalid_state: 'লগইন যাচাই করা যায়নি। আবার চেষ্টা করুন।',
-  token_exchange_failed: 'Google থেকে লগইন সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।',
-  invalid_token: 'Google পরিচয় যাচাই করা যায়নি। আবার চেষ্টা করুন।',
-  email_unverified: 'এই Google অ্যাকাউন্টের ইমেইল যাচাই করা নেই।',
-  unauthorized_account: 'এই Google অ্যাকাউন্টটি অনুমোদিত নয়। শুধু siyammd553@gmail.com অ্যাকাউন্ট দিয়ে লগইন করুন।',
-  oauth_failed: 'Google লগইনে সমস্যা হয়েছে। আবার চেষ্টা করুন।'
-};
-
-if (errorEl) {
-  const code = new URLSearchParams(window.location.search).get('error');
-  if (code) {
-    errorEl.textContent = ERROR_MESSAGES[code] || ERROR_MESSAGES.oauth_failed;
-    errorEl.hidden = false;
-  }
+function showError(message) {
+  if (!errorEl) return;
+  errorEl.textContent = message;
+  errorEl.hidden = false;
 }
 
-const googleBtn = document.getElementById('google-login-btn');
-googleBtn?.addEventListener('click', () => {
-  googleBtn.classList.add('is-loading');
-  googleBtn.setAttribute('aria-busy', 'true');
+function clearError() {
+  if (!errorEl) return;
+  errorEl.textContent = '';
+  errorEl.hidden = true;
+}
+
+form?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  clearError();
+  const pin = pinInput?.value.trim() || '';
+  if (!pin) {
+    showError('PIN প্রবেশ করান।');
+    pinInput?.focus();
+    return;
+  }
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.setAttribute('aria-busy', 'true');
+    submitBtn.textContent = 'যাচাই করা হচ্ছে…';
+  }
+  try {
+    const response = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ pin })
+    });
+    let data = null;
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+    if (response.ok) {
+      window.location.replace('/admin/dashboard');
+      return;
+    }
+    showError(data?.error || 'লগইন করা যায়নি। আবার চেষ্টা করুন।');
+    if (pinInput) {
+      pinInput.value = '';
+      pinInput.focus();
+    }
+  } catch {
+    showError('নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.removeAttribute('aria-busy');
+      submitBtn.textContent = 'প্রবেশ করুন';
+    }
+  }
 });

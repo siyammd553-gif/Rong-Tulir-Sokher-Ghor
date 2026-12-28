@@ -5,22 +5,11 @@ import {
   createSession,
   destroySession,
   getAdmin,
-  provisionGoogleAdmin,
+  provisionAdmin,
   requireAdminApi,
-  setSessionCookie
+  setSessionCookie,
+  verifyAdminPin
 } from '../auth.js';
-import {
-  GoogleAuthError,
-  buildGoogleAuthUrl,
-  clearOAuthStateCookie,
-  createOAuthState,
-  exchangeGoogleCode,
-  isGoogleAuthConfigured,
-  readOAuthState,
-  safeEqualText,
-  setOAuthStateCookie,
-  verifyGoogleIdToken
-} from '../googleAuth.js';
 import {
   HttpError,
   isValidImagePath,
@@ -72,66 +61,19 @@ adminRouter.use((req, res, next) => {
   next();
 });
 
-adminRouter.post('/login', (req, res) => {
-  res.status(410).json({ error: 'পাসওয়ার্ড লগইন বন্ধ করা হয়েছে। Google অ্যাকাউন্ট দিয়ে লগইন করুন।' });
-});
-
-const OAUTH_ERROR_CODES = new Set([
-  'unauthorized_account',
-  'email_unverified',
-  'invalid_token',
-  'invalid_state',
-  'token_exchange_failed',
-  'jwks_unreachable'
-]);
-
-function redirectOAuthError(res, code) {
-  const safeCode = OAUTH_ERROR_CODES.has(code) ? code : 'oauth_failed';
-  return res.redirect(`/admin?error=${encodeURIComponent(safeCode)}`);
-}
-
-adminRouter.get('/auth/google', rateLimit('google-oauth-start', { windowMs: 15 * 60 * 1000, max: 60 }), (req, res) => {
-  if (getAdmin(req)) return res.redirect('/admin/dashboard');
-  if (!isGoogleAuthConfigured()) return res.redirect('/admin?error=google_not_configured');
-  try {
-    const oauth = createOAuthState(req);
-    setOAuthStateCookie(req, res, oauth.cookieValue);
-    return res.redirect(buildGoogleAuthUrl(oauth));
-  } catch (error) {
-    console.warn('Google OAuth start failed:', error?.code || error?.message || error);
-    return res.redirect('/admin?error=google_not_configured');
+adminRouter.post('/login', rateLimit('admin-pin-login', { windowMs: 15 * 60 * 1000, max: 20 }), (req, res) => {
+  const pin = typeof req.body?.pin === 'string' ? req.body.pin.trim() : '';
+  if (!pin) {
+    return res.status(400).json({ error: 'PIN প্রবেশ করান।' });
   }
-});
-
-adminRouter.get('/auth/google/callback', async (req, res) => {
-  clearOAuthStateCookie(req, res);
-  if (!isGoogleAuthConfigured()) return res.redirect('/admin?error=google_not_configured');
-  if (req.query.error) {
-    return redirectOAuthError(res, req.query.error === 'access_denied' ? 'access_denied' : 'oauth_failed');
+  if (!verifyAdminPin(pin)) {
+    return res.status(401).json({ error: 'PIN সঠিক নয়। আবার চেষ্টা করুন।' });
   }
-  const oauth = readOAuthState(req);
-  const state = typeof req.query.state === 'string' ? req.query.state : '';
-  if (!oauth || !state || !safeEqualText(oauth.state, state)) {
-    return redirectOAuthError(res, 'invalid_state');
-  }
-  const code = typeof req.query.code === 'string' ? req.query.code : '';
-  if (!code) return redirectOAuthError(res, 'oauth_failed');
-  try {
-    const tokens = await exchangeGoogleCode({
-      code,
-      redirectUri: oauth.redirectUri,
-      codeVerifier: oauth.codeVerifier
-    });
-    const claims = await verifyGoogleIdToken(tokens.id_token, { expectedNonce: oauth.nonce });
-    const user = provisionGoogleAdmin(claims);
-    const { token } = createSession(user);
-    setSessionCookie(req, res, token);
-    logActivity(user, 'login', 'auth', user.id, 'Google OAuth দিয়ে অ্যাডমিন প্যানেলে লগইন করেছেন');
-    return res.redirect('/admin/dashboard');
-  } catch (error) {
-    console.warn('Google OAuth callback failed:', error?.code || error?.message || error);
-    return redirectOAuthError(res, error instanceof GoogleAuthError ? error.code : 'oauth_failed');
-  }
+  const user = provisionAdmin();
+  const { token } = createSession(user);
+  setSessionCookie(req, res, token);
+  logActivity(user, 'login', 'auth', user.id, 'PIN দিয়ে অ্যাডমিন প্যানেলে লগইন করেছেন');
+  return res.json({ ok: true, user });
 });
 
 adminRouter.post('/logout', (req, res) => {

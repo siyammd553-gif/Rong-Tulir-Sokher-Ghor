@@ -10,7 +10,6 @@ import {
 } from './src/config.js';
 import { db } from './src/db.js';
 import { getAdmin, refreshSessionIfNeeded, requireAdminPage } from './src/auth.js';
-import { isGoogleAuthConfigured } from './src/googleAuth.js';
 import { HttpError } from './src/utils.js';
 import { removeUploadedFile, uploadedPath } from './src/uploads.js';
 import { syncMediaLibrary } from './src/media.js';
@@ -171,9 +170,6 @@ if (process.env.VERCEL !== '1') {
   const server = app.listen(PORT, () => {
     console.log(`রং তুলির শখের ঘর চালু হয়েছে: http://localhost:${PORT}`);
     console.log(`অ্যাডমিন প্যানেল: http://localhost:${PORT}/admin`);
-    if (!isGoogleAuthConfigured()) {
-      console.warn('Google OAuth কনফিগার করা হয়নি। .env এ GOOGLE_CLIENT_ID ও GOOGLE_CLIENT_SECRET সেট করুন।');
-    }
   });
 
   function shutdown() {
